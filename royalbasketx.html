@@ -86,7 +86,7 @@
     .pill.score { color: #fff; }
     .pill.streak { color: #4ade80; }
 
-    button.btn {
+    button.btn, a.btn {
       pointer-events: auto;
       border: 1px solid var(--panel-border);
       background: var(--panel);
@@ -100,8 +100,9 @@
       transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
-    button.btn:hover { background: rgba(24, 44, 52, 0.9); border-color: rgba(255,255,255,0.28); }
-    button.btn:active { transform: scale(0.96); }
+    button.btn:hover, a.btn:hover { background: rgba(24, 44, 52, 0.9); border-color: rgba(255,255,255,0.28); }
+    button.btn:active, a.btn:active { transform: scale(0.96); }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
     button.btn.primary {
       background: linear-gradient(135deg, #0284c7, #2563eb);
       border-color: rgba(125, 211, 252, 0.45);
@@ -111,6 +112,11 @@
       background: linear-gradient(135deg, #d97706, #f59e0b);
       border-color: rgba(254, 240, 138, 0.5);
       color: #111827;
+    }
+    button.btn.promo {
+      background: linear-gradient(135deg, #7c3aed, #db2777);
+      border-color: rgba(244, 114, 182, 0.5);
+      color: #fff;
     }
 
     .bottom-bar {
@@ -326,6 +332,40 @@
     .skin-trail { font-size: 11px; color: var(--muted); }
     .skin-rar { font-size: 10px; font-weight: 800; text-transform: uppercase; }
 
+    .promo-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: rgba(19, 36, 43, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .promo-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .promo-input {
+      flex: 1 1 200px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(6, 13, 17, 0.85);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .promo-input:focus { border-color: var(--accent); }
+    .promo-msg { font-size: 13px; font-weight: 700; min-height: 18px; }
+    .promo-used { font-size: 12px; color: var(--muted); }
+
     .toast {
       position: fixed;
       top: 70px;
@@ -359,13 +399,14 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn gold" id="openCasesBtn">🎁 Кейсы</button>
         <button class="btn primary" id="openSkinsBtn">🎨 Мячи (<span id="ownedCount">1</span>/<span id="totalCount">16</span>)</button>
+        <button class="btn promo" id="openPromoBtn">🎟️ Промокоды</button>
         <button class="btn" id="soundBtn">🔊 Звук: ВКЛ</button>
         <a class="btn" href="index.html" style="text-decoration:none; display:inline-flex; align-items:center;">🏠 Портал</a>
       </div>
     </div>
 
     <div class="bottom-bar">
-      <div class="hint">Потяни и отпусти мяч свайпом в сторону кольца • Попадание: +50..180 🪙</div>
+      <div class="hint">Потяни и отпусти мяч свайпом в сторону кольца • Попадание: +65..180 🪙</div>
     </div>
   </div>
 
@@ -381,6 +422,7 @@
       <div class="tabs">
         <button class="btn gold" id="tabCases">🎁 Кейсы (5)</button>
         <button class="btn primary" id="tabSkins">🎨 Коллекция мячей</button>
+        <button class="btn promo" id="tabPromo">🎟️ Промокоды</button>
       </div>
 
       <div id="casesSection">
@@ -398,6 +440,19 @@
       <div id="skinsSection" style="display:none;">
         <div class="skins-grid" id="skinsGrid"></div>
       </div>
+
+      <div id="promoSection" style="display:none;">
+        <div class="promo-box">
+          <div style="font-size:15px; font-weight:800;">Активация промокода</div>
+          <div style="font-size:12px; color:var(--muted);">Введите промокод и нажмите «Активировать», чтобы получить монеты или бесплатный кейс. Каждый промокод можно использовать один раз.</div>
+          <div class="promo-row">
+            <input type="text" class="promo-input" id="promoInput" placeholder="ВВЕДИТЕ ПРОМОКОД" maxlength="24" autocomplete="off" />
+            <button class="btn gold" id="redeemPromoBtn">Активировать</button>
+          </div>
+          <div class="promo-msg" id="promoMsg"></div>
+          <div class="promo-used" id="promoUsedList">Активировано: нет</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -412,27 +467,27 @@
     };
 
     const SKINS = [
-      { id: "classic_orange", name: "Классика Корта", rarity: "common", style: "classic", trail: "classic", trailName: "Мягкий ветер", primary: "#ea580c", secondary: "#f97316", accent: "#1e1b18" },
-      { id: "forest_moss",    name: "Лесной Мох",     rarity: "common", style: "camo",    trail: "leaves",  trailName: "Листопад",      primary: "#15803d", secondary: "#4ade80", accent: "#052e16" },
-      { id: "stone_slate",    name: "Галька Реки",    rarity: "common", style: "marble",  trail: "ripple",  trailName: "Водные круги",  primary: "#475569", secondary: "#cbd5e1", accent: "#0f172a" },
+      { id: "classic_orange", name: "Классика Корта", rarity: "common", style: "classic", trail: "classic", trailName: "Вихревой поток", primary: "#ea580c", secondary: "#fb923c", accent: "#1e1b18" },
+      { id: "forest_moss",    name: "Лесной Мох",     rarity: "common", style: "camo",    trail: "leaves",  trailName: "Спираль листьев", primary: "#15803d", secondary: "#4ade80", accent: "#052e16" },
+      { id: "stone_slate",    name: "Галька Реки",    rarity: "common", style: "marble",  trail: "ripple",  trailName: "Каскад колец",   primary: "#475569", secondary: "#e2e8f0", accent: "#0f172a" },
 
-      { id: "glacier_ice",    name: "Ледяной Кристалл",rarity: "rare",  style: "crystal", trail: "frost",   trailName: "Снежная пыль",  primary: "#0284c7", secondary: "#bae6fd", accent: "#e0f2fe" },
-      { id: "sunset_coral",   name: "Закатный Коралл", rarity: "rare",  style: "stripes", trail: "sunrays", trailName: "Тёплый закат",  primary: "#e11d48", secondary: "#fb923c", accent: "#fff1f2" },
-      { id: "emerald_pulse",  name: "Изумрудный Волк",rarity: "rare",  style: "fangs",   trail: "pulse",   trailName: "Изумрудная волна",primary: "#059669", secondary: "#34d399", accent: "#064e3b" },
+      { id: "glacier_ice",    name: "Ледяной Кристалл",rarity: "rare",  style: "crystal", trail: "frost",   trailName: "Кристальный иней",primary: "#0284c7", secondary: "#bae6fd", accent: "#e0f2fe" },
+      { id: "sunset_coral",   name: "Закатный Коралл", rarity: "rare",  style: "stripes", trail: "sunrays", trailName: "Солнечный шлейф", primary: "#e11d48", secondary: "#fb923c", accent: "#fff1f2" },
+      { id: "emerald_pulse",  name: "Изумрудный Волк",rarity: "rare",  style: "fangs",   trail: "pulse",   trailName: "Импульс волн",   primary: "#059669", secondary: "#34d399", accent: "#064e3b" },
 
-      { id: "amethyst_nebula",name: "Аметист Туманности",rarity:"epic", style: "galaxy",  trail: "stars",   trailName: "Звёздная пыль", primary: "#7e22ce", secondary: "#e879f9", accent: "#fae8ff" },
-      { id: "cyber_grid",     name: "Неоновая Сетка",  rarity: "epic",  style: "grid",    trail: "glitch",  trailName: "Кибер-шлейф",   primary: "#0891b2", secondary: "#f472b6", accent: "#22d3ee" },
-      { id: "magma_crust",    name: "Вулканическая Кора",rarity:"epic", style: "cracks",  trail: "ember",   trailName: "Искры магмы",   primary: "#991b1b", secondary: "#f97316", accent: "#fde047" },
+      { id: "amethyst_nebula",name: "Аметист Туманности",rarity:"epic", style: "galaxy",  trail: "stars",   trailName: "Космо-звёзды",   primary: "#7e22ce", secondary: "#e879f9", accent: "#fae8ff" },
+      { id: "cyber_grid",     name: "Неоновая Сетка",  rarity: "epic",  style: "grid",    trail: "glitch",  trailName: "Неоновый импульс",primary: "#0891b2", secondary: "#f472b6", accent: "#22d3ee" },
+      { id: "magma_crust",    name: "Вулканическая Кора",rarity:"epic", style: "cracks",  trail: "ember",   trailName: "Огненные угли",   primary: "#991b1b", secondary: "#f97316", accent: "#fde047" },
 
-      { id: "solar_crown",    name: "Солнечная Корона",rarity: "legendary",style:"crown",  trail: "solar",   trailName: "Золотые лучи",  primary: "#d97706", secondary: "#fef08a", accent: "#fffbeb" },
-      { id: "royal_obsidian", name: "Королевский Обсидиан",rarity:"legendary",style:"royal",trail:"royal",   trailName: "Королевский след",primary: "#1e1b4b", secondary: "#facc15", accent: "#fef08a" },
-      { id: "phoenix_wing",   name: "Крыло Феникса",   rarity: "legendary",style:"phoenix",trail:"phoenix",trailName: "Огненное перо", primary: "#dc2626", secondary: "#fbbf24", accent: "#ffedd5" },
+      { id: "solar_crown",    name: "Солнечная Корона",rarity: "legendary",style:"crown",  trail: "solar",   trailName: "Корона света",    primary: "#d97706", secondary: "#fef08a", accent: "#fffbeb" },
+      { id: "royal_obsidian", name: "Королевский Обсидиан",rarity:"legendary",style:"royal",trail:"royal",   trailName: "Золотой ореол",   primary: "#1e1b4b", secondary: "#facc15", accent: "#fef08a" },
+      { id: "phoenix_wing",   name: "Крыло Феникса",   rarity: "legendary",style:"phoenix",trail:"phoenix",trailName: "Пламя феникса",   primary: "#dc2626", secondary: "#fbbf24", accent: "#ffedd5" },
 
-      { id: "void_anomaly",   name: "Аномалия ???",    rarity: "mystery", style: "void",   trail: "void",    trailName: "Искривление",   primary: "#18181b", secondary: "#f43f5e", accent: "#fda4af" },
-      { id: "prism_omega",    name: "Призма Омега ???",rarity: "mystery", style: "prism",  trail: "prism",   trailName: "Радужный разлом",primary: "#be123c", secondary: "#38bdf8", accent: "#fde047" },
+      { id: "void_anomaly",   name: "Аномалия ???",    rarity: "mystery", style: "void",   trail: "void",    trailName: "Тёмный разлом",   primary: "#18181b", secondary: "#f43f5e", accent: "#fda4af" },
+      { id: "prism_omega",    name: "Призма Омега ???",rarity: "mystery", style: "prism",  trail: "prism",   trailName: "Спектр омега",   primary: "#be123c", secondary: "#38bdf8", accent: "#fde047" },
 
-      { id: "storm_overlord", name: "Повелитель Грозы",rarity: "lighting",style:"storm",  trail: "storm",   trailName: "Молнии грозы",  primary: "#0369a1", secondary: "#22d3ee", accent: "#facc15" },
-      { id: "thunder_core",   name: "Ядро Молнии",     rarity: "lighting",style:"thunder",trail: "thunder", trailName: "Электрический разряд",primary:"#1d4ed8",secondary:"#67e8f9",accent:"#fef08a" }
+      { id: "storm_overlord", name: "Повелитель Грозы",rarity: "lighting",style:"storm",  trail: "storm",   trailName: "Дуги грозы",      primary: "#0369a1", secondary: "#22d3ee", accent: "#facc15" },
+      { id: "thunder_core",   name: "Ядро Молнии",     rarity: "lighting",style:"thunder",trail: "thunder", trailName: "Разряд теслы",    primary: "#1d4ed8", secondary: "#67e8f9", accent: "#fef08a" }
     ];
 
     const CASES = [
@@ -473,6 +528,12 @@
       }
     ];
 
+    const PROMOS = {
+      PRIMETODAY: { coins: 3000, label: "+3000 монет" },
+      IMCOOL24:   { freeCaseId: "storm", label: "бесплатный Кейс Грозы" },
+      WHOIAM:     { coins: 5000, label: "+5000 монет" }
+    };
+
     const STORAGE_KEY = "royal_basket_x_state_v1";
     const defaultState = {
       coins: 650,
@@ -480,7 +541,8 @@
       streak: 0,
       ownedSkins: ["classic_orange"],
       equippedSkin: "classic_orange",
-      soundOn: true
+      soundOn: true,
+      usedPromos: []
     };
 
     function loadState() {
@@ -494,7 +556,8 @@
           streak: typeof parsed.streak === "number" ? parsed.streak : 0,
           ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ["classic_orange"],
           equippedSkin: SKINS.some(s => s.id === parsed.equippedSkin) ? parsed.equippedSkin : "classic_orange",
-          soundOn: typeof parsed.soundOn === "boolean" ? parsed.soundOn : true
+          soundOn: typeof parsed.soundOn === "boolean" ? parsed.soundOn : true,
+          usedPromos: Array.isArray(parsed.usedPromos) ? parsed.usedPromos.map(x => String(x).toUpperCase()) : []
         };
       } catch {
         return { ...defaultState };
@@ -506,7 +569,6 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     }
 
-    // --- Realistic procedural Web Audio sound effects (rim, net swish, bounce, case tick, win) ---
     class SoundEngine {
       constructor() { this.ctx = null; }
       ensure() {
@@ -622,7 +684,7 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
     }
 
     function updateHud() {
@@ -634,7 +696,6 @@
       document.getElementById("soundBtn").textContent = state.soundOn ? "🔊 Звук: ВКЛ" : "🔇 Звук: ВЫКЛ";
     }
 
-    // --- Canvas & Physics ---
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
 
@@ -652,7 +713,7 @@
     const hoop = {
       x: 0, y: 0, rimWidth: 82, rimRadius: 5,
       backboardX: 0, backboardTop: 0, backboardHeight: 108,
-      netPhase: 0, netSwing: 0, moveDir: 1
+      netPhase: 0, netSwing: 0
     };
 
     const ball = {
@@ -665,6 +726,7 @@
     };
 
     const particles = [];
+    const shockwaves = [];
     const clouds = [
       { x: 0.15, y: 0.18, s: 1.0, spd: 0.006 },
       { x: 0.55, y: 0.13, s: 1.25, spd: 0.004 },
@@ -706,13 +768,60 @@
     let drag = { active: false, startX: 0, startY: 0, currX: 0, currY: 0 };
 
     function getPointerPos(e) {
-      if (e.touches && e.touches.length) {
-        return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }
-      if (e.changedTouches && e.changedTouches.length) {
-        return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
-      }
+      if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
       return { x: e.clientX, y: e.clientY };
+    }
+
+    function spawnShockwave(x, y, color, maxR = 64) {
+      shockwaves.push({ x, y, r: 8, maxR, color, life: 1 });
+    }
+
+    function spawnParticles(x, y, color, count = 16, speedMult = 1, kind = "dot") {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (65 + Math.random() * 230) * speedMult;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 65,
+          r: 2.5 + Math.random() * 4,
+          color,
+          life: 1,
+          decay: 1.35 + Math.random() * 1.1,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 10,
+          kind
+        });
+      }
+    }
+
+    function emitSkinLaunchBurst(skin) {
+      const rarColor = RARITIES[skin.rarity].color;
+      spawnShockwave(ball.x, ball.y, rarColor, 58);
+      switch (skin.trail) {
+        case "storm":
+        case "thunder":
+          spawnParticles(ball.x, ball.y, "#facc15", 16, 1.25, "spark");
+          spawnParticles(ball.x, ball.y, "#22d3ee", 14, 1.1, "dot");
+          break;
+        case "phoenix":
+        case "ember":
+          spawnParticles(ball.x, ball.y, "#f97316", 18, 1.2, "flame");
+          spawnParticles(ball.x, ball.y, "#fde047", 10, 0.9, "spark");
+          break;
+        case "stars":
+        case "frost":
+          spawnParticles(ball.x, ball.y, skin.secondary, 16, 1.05, "star");
+          break;
+        case "prism":
+          spawnParticles(ball.x, ball.y, "#f43f5e", 8, 1.1, "star");
+          spawnParticles(ball.x, ball.y, "#38bdf8", 8, 1.1, "star");
+          spawnParticles(ball.x, ball.y, "#fde047", 8, 1.1, "star");
+          break;
+        default:
+          spawnParticles(ball.x, ball.y, skin.secondary, 12, 0.9, "dot");
+      }
     }
 
     canvas.addEventListener("pointerdown", (e) => {
@@ -739,7 +848,6 @@
       const dist = Math.hypot(dx, dy);
       if (dist < 18) return;
 
-      // Launch along swipe direction with arcing lift toward hoop
       const power = Math.min(dist, 340) / 340;
       const speed = 640 + power * 680;
       const angle = Math.atan2(dy - Math.abs(dx) * 0.48, dx);
@@ -749,27 +857,14 @@
       ball.inFlight = true;
       ball.scoredThisShot = false;
       ball.passedTopRim = false;
+
+      const activeSkin = SKINS.find(s => s.id === state.equippedSkin) || SKINS[0];
+      emitSkinLaunchBurst(activeSkin);
       sound.playBounce(0.35);
     }
 
     canvas.addEventListener("pointerup", releaseSwipe);
     canvas.addEventListener("pointercancel", () => { drag.active = false; });
-
-    function spawnParticles(x, y, color, count = 14, speedMult = 1) {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = (55 + Math.random() * 210) * speedMult;
-        particles.push({
-          x, y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 60,
-          r: 2.5 + Math.random() * 3.5,
-          color,
-          life: 1,
-          decay: 1.4 + Math.random() * 1.2
-        });
-      }
-    }
 
     function onScoreGoal(isSwish) {
       if (ball.scoredThisShot) return;
@@ -781,10 +876,14 @@
       const earned = baseReward + bonus;
       state.coins += earned;
       hoop.netSwing = isSwish ? 1.0 : 0.72;
+
+      const activeSkin = SKINS.find(s => s.id === state.equippedSkin) || SKINS[0];
+      spawnShockwave(hoop.x, hoop.y + 12, RARITIES[activeSkin.rarity].color, 88);
+      spawnParticles(hoop.x, hoop.y + 18, "#fbbf24", 24, 1.2, "star");
+      spawnParticles(hoop.x, hoop.y + 18, activeSkin.secondary, 16, 1.05, "spark");
+
       sound.playNetSwish();
       sound.playWin(state.streak >= 3);
-      spawnParticles(hoop.x, hoop.y + 18, "#fbbf24", 22, 1.15);
-      spawnParticles(hoop.x, hoop.y + 18, "#4ade80", 12, 0.9);
       showToast(`${isSwish ? "✨ ЧИСТЫЙ СВИШ!" : "🏀 ГОЛ!"} +${earned} монет`);
       saveState();
       updateHud();
@@ -807,7 +906,8 @@
           ball.vy -= (1 + restitution) * vn * ny;
           ball.vSpin += (ball.vx * ny - ball.vy * nx) * 0.008;
           sound.playRim();
-          spawnParticles(px, py, "#fde047", 6, 0.6);
+          spawnShockwave(px, py, "#fde047", 28);
+          spawnParticles(px, py, "#fde047", 8, 0.7, "spark");
         }
       }
     }
@@ -837,22 +937,35 @@
         ball.y += ball.vy * dt;
         ball.spin += ball.vSpin * dt;
 
-        // Trail emission
-        if (Math.hypot(ball.vx, ball.vy) > 120) {
+        const speed = Math.hypot(ball.vx, ball.vy);
+        if (speed > 110) {
           ball.trail.push({
-            x: ball.x, y: ball.y, r: ball.r * 0.85,
+            x: ball.x, y: ball.y,
+            vx: ball.vx, vy: ball.vy,
+            r: ball.r * 0.85,
             life: 1, skin: activeSkin, t: timeSec
           });
+
+          if (Math.random() < 0.55) {
+            const pKind =
+              (activeSkin.trail === "storm" || activeSkin.trail === "thunder") ? "spark" :
+              (activeSkin.trail === "phoenix" || activeSkin.trail === "ember") ? "flame" :
+              (activeSkin.trail === "stars" || activeSkin.trail === "frost" || activeSkin.trail === "prism") ? "star" : "dot";
+            spawnParticles(
+              ball.x + (Math.random() - 0.5) * ball.r,
+              ball.y + (Math.random() - 0.5) * ball.r,
+              pKind === "spark" ? activeSkin.accent : activeSkin.secondary,
+              1, 0.35, pKind
+            );
+          }
         }
 
-        // Check if ball passes above rim level
         const leftRimX = hoop.x - hoop.rimWidth * 0.48;
         const rightRimX = hoop.x + hoop.rimWidth * 0.48;
         if (ball.y < hoop.y - 6 && ball.x > leftRimX - 8 && ball.x < rightRimX + 8) {
           ball.passedTopRim = true;
         }
 
-        // Check score when falling through hoop opening
         if (
           ball.passedTopRim &&
           !ball.scoredThisShot &&
@@ -866,11 +979,9 @@
           onScoreGoal(!nearRim);
         }
 
-        // Rim edges collision
         collideCirclePoint(leftRimX, hoop.y, hoop.rimRadius);
         collideCirclePoint(rightRimX, hoop.y, hoop.rimRadius);
 
-        // Backboard collision
         if (
           ball.x + ball.r > hoop.backboardX &&
           ball.x - ball.r < hoop.backboardX + 12 &&
@@ -881,10 +992,10 @@
             ball.x = hoop.backboardX - ball.r;
             ball.vx = -ball.vx * 0.72;
             sound.playRim();
+            spawnShockwave(ball.x + ball.r, ball.y, "#38bdf8", 30);
           }
         }
 
-        // Ground collision
         const groundY = height - 48;
         if (ball.y + ball.r >= groundY) {
           ball.y = groundY - ball.r;
@@ -892,6 +1003,7 @@
             ball.vy = -ball.vy * 0.62;
             ball.vx *= 0.82;
             ball.vSpin = ball.vx * 0.04;
+            spawnShockwave(ball.x, groundY, activeSkin.secondary, 36);
             sound.playBounce(Math.min(1, Math.abs(ball.vy) / 650));
           } else {
             ball.vy = 0;
@@ -907,7 +1019,6 @@
           }
         }
 
-        // Out of bounds reset
         if (ball.x < -80 || ball.x > width + 120 || ball.y > height + 120) {
           if (!ball.scoredThisShot && state.streak > 0) {
             state.streak = 0;
@@ -919,9 +1030,16 @@
       }
 
       for (let i = ball.trail.length - 1; i >= 0; i--) {
-        ball.trail[i].life -= dt * 2.4;
-        ball.trail[i].r *= Math.pow(0.95, dt * 60);
+        ball.trail[i].life -= dt * 2.1;
+        ball.trail[i].r *= Math.pow(0.955, dt * 60);
         if (ball.trail[i].life <= 0) ball.trail.splice(i, 1);
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.life -= dt * 2.2;
+        sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 11);
+        if (sw.life <= 0) shockwaves.splice(i, 1);
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -929,16 +1047,15 @@
         p.vy += 420 * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
+        p.rot += p.vRot * dt;
         p.life -= p.decay * dt;
         if (p.life <= 0) particles.splice(i, 1);
       }
     }
 
-    // --- Nature Background Rendering ---
     function drawNatureBackground(timeSec) {
       const groundY = height - 48;
 
-      // Sky gradient
       const sky = ctx.createLinearGradient(0, 0, 0, groundY);
       sky.addColorStop(0, "#0c4a6e");
       sky.addColorStop(0.45, "#0284c7");
@@ -947,7 +1064,6 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, width, groundY);
 
-      // Warm sun & glow
       const sunX = width * 0.78;
       const sunY = height * 0.16;
       const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 130);
@@ -964,7 +1080,6 @@
       ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
       ctx.fill();
 
-      // Clouds
       ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
       for (const c of clouds) {
         const cx = c.x * width;
@@ -977,7 +1092,6 @@
         ctx.fill();
       }
 
-      // Birds
       ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
       ctx.lineWidth = 1.8;
       for (const b of birds) {
@@ -991,7 +1105,6 @@
         ctx.stroke();
       }
 
-      // Distant mountain range
       ctx.fillStyle = "#3b6e8c";
       ctx.beginPath();
       ctx.moveTo(0, groundY);
@@ -1005,7 +1118,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Pine forest silhouettes
       ctx.fillStyle = "#14532d";
       const treeSpacing = 28;
       for (let x = -10; x < width + 30; x += treeSpacing) {
@@ -1019,7 +1131,6 @@
         ctx.fill();
       }
 
-      // Lush meadow & outdoor court surface
       const meadow = ctx.createLinearGradient(0, groundY - 22, 0, height);
       meadow.addColorStop(0, "#16a34a");
       meadow.addColorStop(0.28, "#15803d");
@@ -1027,7 +1138,6 @@
       ctx.fillStyle = meadow;
       ctx.fillRect(0, groundY - 22, width, height - groundY + 22);
 
-      // Court line
       ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -1036,16 +1146,13 @@
       ctx.stroke();
     }
 
-    // --- Hoop & Net Rendering ---
-    function drawHoopBack(timeSec) {
+    function drawHoopBack() {
       const leftX = hoop.x - hoop.rimWidth * 0.48;
       const rightX = hoop.x + hoop.rimWidth * 0.48;
 
-      // Pole
       ctx.fillStyle = "#334155";
       ctx.fillRect(hoop.backboardX + 6, hoop.backboardTop + 30, 12, (height - 48) - (hoop.backboardTop + 30));
 
-      // Backboard
       ctx.fillStyle = "rgba(241, 245, 249, 0.9)";
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 3;
@@ -1054,7 +1161,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Back half of net
       ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
       ctx.lineWidth = 1.6;
       const netH = 44;
@@ -1076,7 +1182,6 @@
       const netH = 44;
       const swingX = Math.sin(hoop.netPhase) * hoop.netSwing * 14;
 
-      // Front net strands
       ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
       ctx.lineWidth = 2;
       for (let i = 0; i <= 6; i++) {
@@ -1089,7 +1194,6 @@
         ctx.stroke();
       }
 
-      // Rim bar
       ctx.strokeStyle = "#ef4444";
       ctx.lineWidth = 6;
       ctx.lineCap = "round";
@@ -1098,7 +1202,6 @@
       ctx.lineTo(rightX, hoop.y);
       ctx.stroke();
 
-      // Rim joints
       ctx.fillStyle = "#f87171";
       ctx.beginPath();
       ctx.arc(leftX, hoop.y, hoop.rimRadius, 0, Math.PI * 2);
@@ -1106,19 +1209,17 @@
       ctx.fill();
     }
 
-    // --- Unique Ball Models & Flight Trails ---
     function drawBallModel(c2d, x, y, r, rot, skin, timeSec = 0) {
       c2d.save();
       c2d.translate(x, y);
 
       if (skin.rarity === "lighting" || skin.rarity === "mystery" || skin.rarity === "legendary") {
         c2d.shadowColor = RARITIES[skin.rarity].color;
-        c2d.shadowBlur = 16;
+        c2d.shadowBlur = 18;
       }
 
       c2d.rotate(rot);
 
-      // Base sphere gradient
       const grad = c2d.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.12, 0, 0, r);
       grad.addColorStop(0, skin.secondary);
       grad.addColorStop(0.75, skin.primary);
@@ -1299,7 +1400,6 @@
 
       c2d.restore();
 
-      // Gloss highlight
       c2d.fillStyle = "rgba(255, 255, 255, 0.28)";
       c2d.beginPath();
       c2d.ellipse(-r * 0.35, -r * 0.38, r * 0.32, r * 0.18, -0.5, 0, Math.PI * 2);
@@ -1308,24 +1408,25 @@
       c2d.restore();
     }
 
-    function drawTrails() {
-      for (const tr of ball.trail) {
+    function drawTrails(timeSec) {
+      for (let i = 0; i < ball.trail.length; i++) {
+        const tr = ball.trail[i];
         ctx.save();
-        ctx.globalAlpha = Math.max(0, tr.life * 0.65);
+        ctx.globalAlpha = Math.max(0, tr.life * 0.72);
         const s = tr.skin;
+
         switch (s.trail) {
           case "frost":
           case "stars": {
             ctx.fillStyle = s.secondary;
+            ctx.translate(tr.x, tr.y);
+            ctx.rotate(tr.t * 5 + i * 0.4);
+            const sz = tr.r * 0.62;
             ctx.beginPath();
-            ctx.moveTo(tr.x, tr.y - tr.r * 0.55);
-            ctx.lineTo(tr.x + tr.r * 0.2, tr.y - tr.r * 0.2);
-            ctx.lineTo(tr.x + tr.r * 0.55, tr.y);
-            ctx.lineTo(tr.x + tr.r * 0.2, tr.y + tr.r * 0.2);
-            ctx.lineTo(tr.x, tr.y + tr.r * 0.55);
-            ctx.lineTo(tr.x - tr.r * 0.2, tr.y + tr.r * 0.2);
-            ctx.lineTo(tr.x - tr.r * 0.55, tr.y);
-            ctx.lineTo(tr.x - tr.r * 0.2, tr.y - tr.r * 0.2);
+            ctx.moveTo(0, -sz); ctx.lineTo(sz * 0.28, -sz * 0.28);
+            ctx.lineTo(sz, 0); ctx.lineTo(sz * 0.28, sz * 0.28);
+            ctx.lineTo(0, sz); ctx.lineTo(-sz * 0.28, sz * 0.28);
+            ctx.lineTo(-sz, 0); ctx.lineTo(-sz * 0.28, -sz * 0.28);
             ctx.closePath();
             ctx.fill();
             break;
@@ -1333,27 +1434,49 @@
           case "storm":
           case "thunder": {
             ctx.strokeStyle = s.accent;
-            ctx.lineWidth = 2.5;
+            ctx.shadowColor = s.secondary;
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 2.8;
             ctx.beginPath();
-            ctx.moveTo(tr.x - 10, tr.y - 6);
-            ctx.lineTo(tr.x + 2, tr.y);
-            ctx.lineTo(tr.x - 4, tr.y + 4);
-            ctx.lineTo(tr.x + 10, tr.y + 8);
+            ctx.moveTo(tr.x - 12, tr.y - 7);
+            ctx.lineTo(tr.x - 2, tr.y - 1);
+            ctx.lineTo(tr.x - 6, tr.y + 4);
+            ctx.lineTo(tr.x + 12, tr.y + 8);
             ctx.stroke();
             break;
           }
-          case "prism": {
-            ctx.strokeStyle = `hsl(${(tr.t * 360 + tr.life * 140) % 360}, 95%, 62%)`;
-            ctx.lineWidth = 4;
+          case "phoenix":
+          case "ember": {
+            const g = ctx.createRadialGradient(tr.x, tr.y, 1, tr.x, tr.y, tr.r * 0.9);
+            g.addColorStop(0, "#fef08a");
+            g.addColorStop(0.5, s.secondary);
+            g.addColorStop(1, "rgba(220,38,38,0)");
+            ctx.fillStyle = g;
             ctx.beginPath();
-            ctx.arc(tr.x, tr.y, tr.r * 0.7, 0, Math.PI * 2);
+            ctx.arc(tr.x, tr.y, tr.r * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+          case "prism": {
+            ctx.strokeStyle = `hsl(${(tr.t * 420 + i * 38) % 360}, 95%, 62%)`;
+            ctx.lineWidth = 4.2;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, tr.r * 0.72, 0, Math.PI * 2);
+            ctx.stroke();
+            break;
+          }
+          case "void": {
+            ctx.strokeStyle = s.secondary;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, tr.r * 0.75, tr.t * 6, tr.t * 6 + Math.PI * 1.3);
             ctx.stroke();
             break;
           }
           default: {
             ctx.fillStyle = s.secondary;
             ctx.beginPath();
-            ctx.arc(tr.x, tr.y, tr.r * 0.55, 0, Math.PI * 2);
+            ctx.arc(tr.x, tr.y, tr.r * 0.58, 0, Math.PI * 2);
             ctx.fill();
             break;
           }
@@ -1389,29 +1512,64 @@
       }
     }
 
-    function drawParticles() {
+    function drawShockwavesAndParticles() {
+      for (const sw of shockwaves) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.life * 0.65);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       for (const p of particles) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.strokeStyle = p.color;
+
+        if (p.kind === "spark") {
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-p.r * 1.6, 0);
+          ctx.lineTo(p.r * 1.6, 0);
+          ctx.stroke();
+        } else if (p.kind === "star") {
+          ctx.beginPath();
+          ctx.moveTo(0, -p.r * 1.3);
+          ctx.lineTo(p.r * 0.45, -p.r * 0.45);
+          ctx.lineTo(p.r * 1.3, 0);
+          ctx.lineTo(p.r * 0.45, p.r * 0.45);
+          ctx.lineTo(0, p.r * 1.3);
+          ctx.lineTo(-p.r * 0.45, p.r * 0.45);
+          ctx.lineTo(-p.r * 1.3, 0);
+          ctx.lineTo(-p.r * 0.45, -p.r * 0.45);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
     }
 
     function render(timeSec) {
       drawNatureBackground(timeSec);
-      drawHoopBack(timeSec);
-      drawTrails();
+      drawHoopBack();
+      drawTrails(timeSec);
       drawAimLine();
 
       const activeSkin = SKINS.find(s => s.id === state.equippedSkin) || SKINS[0];
       drawBallModel(ctx, ball.x, ball.y, ball.r, ball.spin, activeSkin, timeSec);
 
       drawHoopFront();
-      drawParticles();
+      drawShockwavesAndParticles();
     }
 
     let lastTime = performance.now();
@@ -1425,16 +1583,20 @@
     }
     requestAnimationFrame(loop);
 
-    // --- Cases & Skins UI ---
+    // --- Cases, Skins & Promo Codes UI ---
     const shopModal = document.getElementById("shopModal");
     const casesSection = document.getElementById("casesSection");
     const skinsSection = document.getElementById("skinsSection");
+    const promoSection = document.getElementById("promoSection");
     const casesGrid = document.getElementById("casesGrid");
     const skinsGrid = document.getElementById("skinsGrid");
     const spinnerStage = document.getElementById("spinnerStage");
     const spinnerTrack = document.getElementById("spinnerTrack");
     const spinnerStatus = document.getElementById("spinnerStatus");
     const dropResult = document.getElementById("dropResult");
+    const promoInput = document.getElementById("promoInput");
+    const promoMsg = document.getElementById("promoMsg");
+    const promoUsedList = document.getElementById("promoUsedList");
 
     let isSpinning = false;
 
@@ -1449,16 +1611,19 @@
     }
 
     function switchTab(tab) {
+      casesSection.style.display = tab === "cases" ? "block" : "none";
+      skinsSection.style.display = tab === "skins" ? "block" : "none";
+      promoSection.style.display = tab === "promo" ? "block" : "none";
+
       if (tab === "cases") {
-        casesSection.style.display = "block";
-        skinsSection.style.display = "none";
         document.getElementById("modalTitle").textContent = "Кейсы Royal Basket";
         renderCases();
-      } else {
-        casesSection.style.display = "none";
-        skinsSection.style.display = "block";
+      } else if (tab === "skins") {
         document.getElementById("modalTitle").textContent = "Коллекция мячей";
         renderSkins();
+      } else {
+        document.getElementById("modalTitle").textContent = "Промокоды";
+        renderPromoInfo();
       }
     }
 
@@ -1506,30 +1671,32 @@
       return el;
     }
 
-    function openCase(caseObj) {
+    function startCaseSpin(caseObj, isFree = false) {
       if (isSpinning) return;
-      if (state.coins < caseObj.price) {
+      if (!isFree && state.coins < caseObj.price) {
         showToast(`Не хватает монет! Нужно ${caseObj.price} 🪙`);
         return;
       }
 
       isSpinning = true;
-      state.coins -= caseObj.price;
-      saveState();
-      updateHud();
+      if (!isFree) {
+        state.coins -= caseObj.price;
+        saveState();
+        updateHud();
+      }
       renderCases();
 
       const winningRarity = rollRarity(caseObj.chances);
       const winningSkin = pickSkinByRarity(winningRarity);
 
       spinnerStage.classList.add("active");
-      spinnerStatus.textContent = `Крутим: ${caseObj.name}${caseObj.limited ? " [LIMITED]" : ""}`;
+      spinnerStatus.textContent = `Крутим: ${caseObj.name}${caseObj.limited ? " [LIMITED]" : ""}${isFree ? " (БЕСПЛАТНО)" : ""}`;
       dropResult.textContent = "";
       spinnerTrack.innerHTML = "";
 
       const totalItems = 44;
       const winIndex = 36;
-      const itemWidth = 114; // 104 + 10 margin
+      const itemWidth = 114;
 
       for (let i = 0; i < totalItems; i++) {
         const skin = i === winIndex ? winningSkin : pickSkinByRarity(rollRarity(caseObj.chances));
@@ -1568,7 +1735,7 @@
             state.ownedSkins.push(winningSkin.id);
             state.equippedSkin = winningSkin.id;
           } else {
-            refund = Math.max(40, Math.round(caseObj.price * 0.35));
+            refund = Math.max(60, Math.round(caseObj.price * 0.35));
             state.coins += refund;
           }
           saveState();
@@ -1637,7 +1804,7 @@
         buyBtn.className = "btn " + (c.limited ? "gold" : "primary");
         buyBtn.textContent = `Открыть за ${c.price} 🪙`;
         buyBtn.disabled = isSpinning || state.coins < c.price;
-        buyBtn.addEventListener("click", () => openCase(c));
+        buyBtn.addEventListener("click", () => startCaseSpin(c, false));
 
         card.appendChild(top);
         card.appendChild(buyBtn);
@@ -1702,11 +1869,67 @@
       }
     }
 
+    function renderPromoInfo() {
+      promoUsedList.textContent = state.usedPromos.length
+        ? `Активировано: ${state.usedPromos.join(", ")}`
+        : "Активировано: нет";
+    }
+
+    function redeemPromo() {
+      const code = (promoInput.value || "").trim().toUpperCase();
+      if (!code) {
+        promoMsg.style.color = "#f87171";
+        promoMsg.textContent = "Введите промокод.";
+        return;
+      }
+      const reward = PROMOS[code];
+      if (!reward) {
+        promoMsg.style.color = "#f87171";
+        promoMsg.textContent = "Такого промокода не существует.";
+        return;
+      }
+      if (state.usedPromos.includes(code)) {
+        promoMsg.style.color = "#fbbf24";
+        promoMsg.textContent = `Промокод ${code} уже был активирован ранее.`;
+        return;
+      }
+
+      state.usedPromos.push(code);
+      if (reward.coins) {
+        state.coins += reward.coins;
+        saveState();
+        updateHud();
+        renderPromoInfo();
+        promoMsg.style.color = "#4ade80";
+        promoMsg.textContent = `Промокод ${code} активирован! Получено +${reward.coins} монет.`;
+        sound.playWin(true);
+        showToast(`🎟️ ${code}: +${reward.coins} 🪙`);
+      } else if (reward.freeCaseId) {
+        const targetCase = CASES.find(c => c.id === reward.freeCaseId);
+        saveState();
+        updateHud();
+        renderPromoInfo();
+        promoMsg.style.color = "#22d3ee";
+        promoMsg.textContent = `Промокод ${code} активирован! Запускаем бесплатный Кейс Грозы...`;
+        sound.playWin(true);
+        switchTab("cases");
+        if (targetCase) startCaseSpin(targetCase, true);
+      }
+      promoInput.value = "";
+    }
+
     document.getElementById("openCasesBtn").addEventListener("click", () => openModal("cases"));
     document.getElementById("openSkinsBtn").addEventListener("click", () => openModal("skins"));
+    document.getElementById("openPromoBtn").addEventListener("click", () => openModal("promo"));
     document.getElementById("closeModalBtn").addEventListener("click", closeModal);
     document.getElementById("tabCases").addEventListener("click", () => switchTab("cases"));
     document.getElementById("tabSkins").addEventListener("click", () => switchTab("skins"));
+    document.getElementById("tabPromo").addEventListener("click", () => switchTab("promo"));
+    document.getElementById("redeemPromoBtn").addEventListener("click", redeemPromo);
+    promoInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") redeemPromo();
+    });
+
     document.getElementById("soundBtn").addEventListener("click", () => {
       state.soundOn = !state.soundOn;
       saveState();
