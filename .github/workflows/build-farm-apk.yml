@@ -197,6 +197,7 @@ jobs:
 
       - name: Generate Android icons from 1024x1024 image
         run: |
+          pip install --break-system-packages pillow || pip install pillow
           python3 - << 'PY'
           import os
           from PIL import Image
