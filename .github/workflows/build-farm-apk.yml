@@ -23,14 +23,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
       - name: Scaffold Android WebView project for Royal Farm
         run: |
           mkdir -p android-farm-apk/app/src/main/java/com/royalcommunity/royalfarm
           mkdir -p android-farm-apk/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android-farm-apk/app/src/main/res/values
+
+          cat << 'EOF' > android-farm-apk/gradle.properties
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF
 
           cat << 'EOF' > android-farm-apk/settings.gradle.kts
           pluginManagement {
@@ -53,8 +55,8 @@ jobs:
 
           cat << 'EOF' > android-farm-apk/build.gradle.kts
           plugins {
-              id("com.android.application") version "8.5.2" apply false
-              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+              id("com.android.application") version "8.3.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.22" apply false
           }
           EOF
 
@@ -66,12 +68,12 @@ jobs:
 
           android {
               namespace = "com.royalcommunity.royalfarm"
-              compileSdk = 34
+              compileSdk = 33
 
               defaultConfig {
                   applicationId = "com.royalcommunity.royalfarm"
                   minSdk = 24
-                  targetSdk = 34
+                  targetSdk = 33
                   versionCode = 1
                   versionName = "1.0"
               }
@@ -93,7 +95,7 @@ jobs:
           }
 
           dependencies {
-              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("androidx.appcompat:appcompat:1.6.1")
           }
           EOF
 
@@ -253,6 +255,9 @@ jobs:
                   im.save(f"{out_dir}/ic_launcher_foreground.png")
                   im.save(f"{out_dir}/ic_launcher_background.png")
           PY
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK with Gradle
         working-directory: android-farm-apk
