@@ -205,7 +205,7 @@ jobs:
       - name: Generate Android icons from 1024x1024 image
         run: |
           python3 - << 'PY'
-          import os, shutil
+          import os
           from PIL import Image
 
           src_candidates = [
