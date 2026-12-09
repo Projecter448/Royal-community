@@ -6,6 +6,10 @@ on:
     paths:
       - ".github/workflows/build-farm-apk.yml"
 
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,9 +22,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -42,14 +43,6 @@ jobs:
               id("com.android.application") version "8.5.2" apply false
               id("org.jetbrains.kotlin.android") version "1.9.24" apply false
           }
-          EOF
-
-          cat << 'EOF' > android-farm-apk/gradle/wrapper/gradle-wrapper.properties
-          distributionBase=GRADLE_USER_HOME
-          distributionPath=wrapper/dists
-          distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
-          zipStoreBase=GRADLE_USER_HOME
-          zipStorePath=wrapper/dists
           EOF
 
           cat << 'EOF' > android-farm-apk/app/build.gradle.kts
@@ -247,11 +240,9 @@ jobs:
                   im.save(f"{out_dir}/ic_launcher_background.png")
           PY
 
-      - name: Generate Gradle Wrapper and Build APK
+      - name: Build APK with Gradle
         working-directory: android-farm-apk
-        run: |
-          gradle wrapper --gradle-version 8.7
-          ./gradlew assembleDebug
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
