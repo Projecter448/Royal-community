@@ -3,317 +3,271 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Royal Basket — Свайпы и Боксы</title>
+  <title>Royal Basket X — Arcade & Cases</title>
   <style>
     :root {
-      --bg: #080c18;
-      --panel: #11182d;
-      --panel-2: #182240;
-      --border: #273663;
-      --text: #f4f7ff;
-      --muted: #9eb0dc;
-      --accent: #ff7b1c;
-      --accent-2: #4f7cff;
-      --common: #7b8ba8;
-      --epic: #b45cff;
-      --legendary: #ffb800;
+      --bg-dark: #091214;
+      --panel: rgba(12, 24, 28, 0.78);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text: #f3f9fb;
+      --muted: #9eb7bf;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --common: #94a3b8;
+      --rare: #38bdf8;
+      --epic: #c084fc;
+      --legendary: #f59e0b;
+      --mystery: #f43f5e;
+      --lighting: #22d3ee;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      user-select: none;
       -webkit-tap-highlight-color: transparent;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
-    body {
-      background: radial-gradient(circle at top, #152042 0%, var(--bg) 60%);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 12px;
-    }
-
-    .app {
+    html, body {
       width: 100%;
-      max-width: 480px;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      justify-content: space-between;
+      padding: 14px;
     }
 
-    .topbar {
-      background: rgba(17, 24, 45, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px 14px;
+    .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      backdrop-filter: blur(10px);
-    }
-
-    .brand {
-      font-weight: 800;
-      font-size: 16px;
-      letter-spacing: 0.4px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pills {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .pill {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-weight: 700;
-      font-size: 13px;
-      white-space: nowrap;
-    }
-
-    .pill.coins {
-      color: #ffd15c;
-      border-color: rgba(255, 209, 92, 0.35);
-    }
-
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
       gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     }
 
-    .tab-btn {
+    .pill.coins { color: var(--gold); }
+    .pill.score { color: #fff; }
+    .pill.streak { color: #4ade80; }
+
+    button.btn {
+      pointer-events: auto;
+      border: 1px solid var(--panel-border);
       background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 12px;
-      padding: 9px 8px;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 14px;
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
-      transition: 0.18s ease;
+      backdrop-filter: blur(10px);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
-    .tab-btn.active {
-      background: linear-gradient(135deg, var(--accent-2), #3457d5);
+    button.btn:hover { background: rgba(24, 44, 52, 0.9); border-color: rgba(255,255,255,0.28); }
+    button.btn:active { transform: scale(0.96); }
+    button.btn.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(125, 211, 252, 0.45);
       color: #fff;
-      border-color: #7997ff;
-      box-shadow: 0 6px 18px rgba(79, 124, 255, 0.28);
+    }
+    button.btn.gold {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: rgba(254, 240, 138, 0.5);
+      color: #111827;
     }
 
-    .screen {
-      display: none;
-      flex-direction: column;
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
     }
 
-    .screen.active {
-      display: flex;
-    }
-
-    .court-wrap {
-      position: relative;
-      border-radius: 20px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #0d1326;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 480 / 610;
-      touch-action: none;
-      user-select: none;
-    }
-
-    .toast {
-      position: absolute;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-8px);
-      background: rgba(12, 18, 36, 0.92);
-      border: 1px solid rgba(255, 209, 92, 0.55);
-      color: #ffe28a;
+    .hint {
+      margin: 0 auto;
       padding: 7px 14px;
       border-radius: 999px;
-      font-weight: 800;
-      font-size: 13px;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.25s ease;
-      white-space: nowrap;
-      z-index: 4;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .court-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
-      font-size: 12px;
+      background: rgba(9, 18, 20, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       color: var(--muted);
-    }
-
-    .mini-btn {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 11px;
-      font-weight: 700;
       font-size: 12px;
-      cursor: pointer;
+      backdrop-filter: blur(6px);
     }
 
-    .box-grid {
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(4, 9, 12, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 780px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #0d1b20;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-title { font-size: 19px; font-weight: 800; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .cases-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
     }
 
-    .box-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+    .case-card {
+      position: relative;
+      background: rgba(19, 36, 43, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 18px;
       padding: 14px;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .box-card.common { border-left: 4px solid var(--common); }
-    .box-card.epic { border-left: 4px solid var(--epic); }
-    .box-card.legendary { border-left: 4px solid var(--legendary); }
-
-    .box-title {
-      font-size: 16px;
-      font-weight: 800;
-      margin-bottom: 3px;
+    .case-card.limited {
+      border-color: rgba(34, 211, 238, 0.65);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.18);
+      background: linear-gradient(165deg, rgba(16, 44, 58, 0.92), rgba(25, 18, 48, 0.92));
     }
 
-    .box-desc {
+    .limited-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #04131a;
+      background: linear-gradient(90deg, #22d3ee, #fbbf24, #f43f5e);
+      margin-bottom: 6px;
+    }
+
+    .case-name { font-size: 16px; font-weight: 800; }
+    .case-price { color: var(--gold); font-weight: 800; font-size: 14px; }
+
+    .chances-list {
+      list-style: none;
       font-size: 12px;
       color: var(--muted);
-      line-height: 1.4;
-    }
-
-    .buy-btn {
-      border: none;
+      display: grid;
+      gap: 3px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 8px 10px;
       border-radius: 12px;
-      padding: 10px 14px;
-      font-weight: 800;
-      font-size: 13px;
-      cursor: pointer;
-      color: #090d1a;
-      background: linear-gradient(135deg, #ffd452, #ff9914);
-      white-space: nowrap;
-      transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
-    .buy-btn:active {
-      transform: scale(0.96);
-    }
+    .chances-list li { display: flex; justify-content: space-between; }
+    .chances-list span.val { font-weight: 700; color: var(--text); }
 
-    .buy-btn:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
-
-    /* Горизонтальная рулетка открытия бокса */
-    .case-stage {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px 12px;
-      display: flex;
+    .spinner-stage {
+      display: none;
       flex-direction: column;
-      gap: 12px;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(6, 13, 17, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    .case-stage-title {
-      text-align: center;
-      font-weight: 800;
-      font-size: 15px;
-      color: var(--text);
-    }
+    .spinner-stage.active { display: flex; }
 
-    .roulette-viewport {
+    .spinner-viewport {
       position: relative;
-      height: 128px;
+      width: 100%;
+      height: 112px;
       overflow: hidden;
       border-radius: 14px;
-      background: #090e1d;
-      border: 1px solid var(--border);
+      background: rgba(15, 28, 34, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    .roulette-viewport::before,
-    .roulette-viewport::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 42px;
-      z-index: 3;
-      pointer-events: none;
-    }
-
-    .roulette-viewport::before {
-      left: 0;
-      background: linear-gradient(90deg, #090e1d, transparent);
-    }
-
-    .roulette-viewport::after {
-      right: 0;
-      background: linear-gradient(270deg, #090e1d, transparent);
-    }
-
-    .center-marker {
+    .spinner-pointer {
       position: absolute;
       top: 0;
       bottom: 0;
       left: 50%;
       width: 3px;
       transform: translateX(-50%);
-      background: #ffd15c;
-      box-shadow: 0 0 12px rgba(255, 209, 92, 0.95);
-      z-index: 4;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold);
+      z-index: 3;
       pointer-events: none;
     }
 
-    .center-marker::before {
-      content: "▼";
-      position: absolute;
-      top: -2px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: #ffd15c;
-      font-size: 12px;
-    }
-
-    .roulette-track {
+    .spinner-track {
       display: flex;
       align-items: center;
       height: 100%;
@@ -322,946 +276,1449 @@
 
     .reel-item {
       flex: 0 0 104px;
-      height: 104px;
-      margin: 0 6px;
-      border-radius: 14px;
-      background: var(--panel-2);
-      border: 2px solid var(--border);
+      height: 92px;
+      margin: 0 5px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(255, 255, 255, 0.14);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
       padding: 6px;
       text-align: center;
-    }
-
-    .reel-item.rarity-common { border-color: rgba(123, 139, 168, 0.7); }
-    .reel-item.rarity-epic { border-color: rgba(180, 92, 255, 0.85); box-shadow: inset 0 0 14px rgba(180, 92, 255, 0.22); }
-    .reel-item.rarity-legendary { border-color: rgba(255, 184, 0, 0.95); box-shadow: inset 0 0 16px rgba(255, 184, 0, 0.28); }
-
-    .ball-preview {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      box-shadow: inset -4px -4px 8px rgba(0, 0, 0, 0.45);
     }
 
     .reel-name {
       font-size: 11px;
       font-weight: 700;
-      line-height: 1.2;
+      line-height: 1.15;
       max-width: 94px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .drop-result {
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 700;
-      color: #dbe6ff;
-      background: rgba(10, 15, 31, 0.7);
-      border-radius: 12px;
-      padding: 8px 12px;
-    }
+    .reel-rarity { font-size: 10px; font-weight: 800; text-transform: uppercase; }
 
-    .inv-grid {
+    .skins-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 11px;
     }
 
-    .inv-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 15px;
+    .skin-card {
+      background: rgba(19, 36, 43, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
       text-align: center;
+      gap: 6px;
     }
 
-    .inv-card.equipped {
-      border-color: #4f7cff;
-      box-shadow: 0 0 0 1px rgba(79, 124, 255, 0.45);
-    }
+    .skin-card.equipped { border-color: #4ade80; box-shadow: 0 0 16px rgba(74, 222, 128, 0.22); }
+    .skin-card.locked { opacity: 0.55; }
+    .skin-title { font-size: 13px; font-weight: 800; }
+    .skin-trail { font-size: 11px; color: var(--muted); }
+    .skin-rar { font-size: 10px; font-weight: 800; text-transform: uppercase; }
 
-    .rarity-tag {
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      padding: 2px 8px;
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 30;
+      padding: 9px 16px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .tag-common { color: #b8c6e3; }
-    .tag-epic { color: #d59cff; }
-    .tag-legendary { color: #ffd24c; }
-
-    .equip-btn {
-      width: 100%;
-      border: none;
-      border-radius: 10px;
-      padding: 8px 10px;
+      background: rgba(12, 26, 32, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 13px;
       font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
-    .equip-btn.active {
-      background: #28a767;
-      color: #fff;
-      border-color: #4ad68e;
-    }
-
-    .equip-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">🏀 ROYAL BASKET</div>
-      <div class="pills">
-        <div class="pill coins">🪙 <span id="coinsEl">0</span></div>
-        <div class="pill">🏆 <span id="streakEl">0</span></div>
-      </div>
-    </header>
+  <canvas id="gameCanvas"></canvas>
 
-    <nav class="tabs">
-      <button class="tab-btn active" data-tab="play">Игра</button>
-      <button class="tab-btn" data-tab="cases">Боксы</button>
-      <button class="tab-btn" data-tab="inv">Мячи</button>
-    </nav>
-
-    <!-- ВКЛАДКА ИГРЫ -->
-    <section id="tab-play" class="screen active">
-      <div class="court-wrap">
-        <div id="toast" class="toast">+120 монет!</div>
-        <canvas id="court" width="480" height="610"></canvas>
+  <div class="hud">
+    <div class="top-bar">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div class="pill coins">🪙 <span id="coinsVal">0</span></div>
+        <div class="pill score">🏀 Очки: <span id="scoreVal">0</span></div>
+        <div class="pill streak">🔥 Серия: <span id="streakVal">0</span></div>
       </div>
-      <div class="court-footer">
-        <span>Свайпни мяч вверх и в сторону кольца • Гол = 30–200 монет</span>
-        <button class="mini-btn" id="resetBallBtn">Сброс</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn gold" id="openCasesBtn">🎁 Кейсы</button>
+        <button class="btn primary" id="openSkinsBtn">🎨 Мячи (<span id="ownedCount">1</span>/<span id="totalCount">16</span>)</button>
+        <button class="btn" id="soundBtn">🔊 Звук: ВКЛ</button>
+        <a class="btn" href="index.html" style="text-decoration:none; display:inline-flex; align-items:center;">🏠 Портал</a>
       </div>
-    </section>
+    </div>
 
-    <!-- ВКЛАДКА БОКСОВ -->
-    <section id="tab-cases" class="screen">
-      <div class="box-grid">
-        <div class="box-card common">
-          <div>
-            <div class="box-title">📦 Обычный бокс</div>
-            <div class="box-desc">Базовые и спортивные мячи. Шанс эпика — 22%, леги — 4%.</div>
+    <div class="bottom-bar">
+      <div class="hint">Потяни и отпусти мяч свайпом в сторону кольца • Попадание: +50..180 🪙</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-backdrop" id="shopModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Кейсы Royal Basket</div>
+        <button class="btn" id="closeModalBtn">✕ Закрыть</button>
+      </div>
+
+      <div class="tabs">
+        <button class="btn gold" id="tabCases">🎁 Кейсы (5)</button>
+        <button class="btn primary" id="tabSkins">🎨 Коллекция мячей</button>
+      </div>
+
+      <div id="casesSection">
+        <div class="spinner-stage" id="spinnerStage">
+          <div style="font-size:13px; font-weight:700; color:var(--gold);" id="spinnerStatus">Открываем кейс...</div>
+          <div class="spinner-viewport">
+            <div class="spinner-pointer"></div>
+            <div class="spinner-track" id="spinnerTrack"></div>
           </div>
-          <button class="buy-btn" data-case="common" data-price="100">100 🪙</button>
+          <div id="dropResult" style="font-size:14px; font-weight:800; min-height:20px;"></div>
         </div>
-
-        <div class="box-card epic">
-          <div>
-            <div class="box-title">🔮 Эпический бокс</div>
-            <div class="box-desc">Неоновые и редкие мячи. Гарантированно не ниже редкого, лега — 22%.</div>
-          </div>
-          <button class="buy-btn" data-case="epic" data-price="500">500 🪙</button>
-        </div>
-
-        <div class="box-card legendary">
-          <div>
-            <div class="box-title">👑 Легендарный бокс</div>
-            <div class="box-desc">Топовые королевские и огненные мячи. Высокий шанс легендарки — 55%.</div>
-          </div>
-          <button class="buy-btn" data-case="legendary" data-price="3000">3000 🪙</button>
-        </div>
+        <div class="cases-grid" id="casesGrid"></div>
       </div>
 
-      <div class="case-stage">
-        <div class="case-stage-title" id="caseStageTitle">Выбери бокс выше для горизонтального открытия</div>
-        <div class="roulette-viewport" id="rouletteViewport">
-          <div class="center-marker"></div>
-          <div class="roulette-track" id="rouletteTrack"></div>
-        </div>
-        <div class="drop-result" id="dropResult">Горизонтальная рулетка покажет твой дроп</div>
+      <div id="skinsSection" style="display:none;">
+        <div class="skins-grid" id="skinsGrid"></div>
       </div>
-    </section>
-
-    <!-- ВКЛАДКА ИНВЕНТАРЯ -->
-    <section id="tab-inv" class="screen">
-      <div class="inv-grid" id="invGrid"></div>
-    </section>
+    </div>
   </div>
 
   <script>
+    const RARITIES = {
+      common:    { label: "Обычный",    color: "#94a3b8" },
+      rare:      { label: "Редкий",     color: "#38bdf8" },
+      epic:      { label: "Эпический",  color: "#c084fc" },
+      legendary: { label: "Легендарный",color: "#f59e0b" },
+      mystery:   { label: "???",        color: "#f43f5e" },
+      lighting:  { label: "LIGHTING",   color: "#22d3ee" }
+    };
+
     const SKINS = [
+      { id: "classic_orange", name: "Классика Корта", rarity: "common", style: "classic", trail: "classic", trailName: "Мягкий ветер", primary: "#ea580c", secondary: "#f97316", accent: "#1e1b18" },
+      { id: "forest_moss",    name: "Лесной Мох",     rarity: "common", style: "camo",    trail: "leaves",  trailName: "Листопад",      primary: "#15803d", secondary: "#4ade80", accent: "#052e16" },
+      { id: "stone_slate",    name: "Галька Реки",    rarity: "common", style: "marble",  trail: "ripple",  trailName: "Водные круги",  primary: "#475569", secondary: "#cbd5e1", accent: "#0f172a" },
+
+      { id: "glacier_ice",    name: "Ледяной Кристалл",rarity: "rare",  style: "crystal", trail: "frost",   trailName: "Снежная пыль",  primary: "#0284c7", secondary: "#bae6fd", accent: "#e0f2fe" },
+      { id: "sunset_coral",   name: "Закатный Коралл", rarity: "rare",  style: "stripes", trail: "sunrays", trailName: "Тёплый закат",  primary: "#e11d48", secondary: "#fb923c", accent: "#fff1f2" },
+      { id: "emerald_pulse",  name: "Изумрудный Волк",rarity: "rare",  style: "fangs",   trail: "pulse",   trailName: "Изумрудная волна",primary: "#059669", secondary: "#34d399", accent: "#064e3b" },
+
+      { id: "amethyst_nebula",name: "Аметист Туманности",rarity:"epic", style: "galaxy",  trail: "stars",   trailName: "Звёздная пыль", primary: "#7e22ce", secondary: "#e879f9", accent: "#fae8ff" },
+      { id: "cyber_grid",     name: "Неоновая Сетка",  rarity: "epic",  style: "grid",    trail: "glitch",  trailName: "Кибер-шлейф",   primary: "#0891b2", secondary: "#f472b6", accent: "#22d3ee" },
+      { id: "magma_crust",    name: "Вулканическая Кора",rarity:"epic", style: "cracks",  trail: "ember",   trailName: "Искры магмы",   primary: "#991b1b", secondary: "#f97316", accent: "#fde047" },
+
+      { id: "solar_crown",    name: "Солнечная Корона",rarity: "legendary",style:"crown",  trail: "solar",   trailName: "Золотые лучи",  primary: "#d97706", secondary: "#fef08a", accent: "#fffbeb" },
+      { id: "royal_obsidian", name: "Королевский Обсидиан",rarity:"legendary",style:"royal",trail:"royal",   trailName: "Королевский след",primary: "#1e1b4b", secondary: "#facc15", accent: "#fef08a" },
+      { id: "phoenix_wing",   name: "Крыло Феникса",   rarity: "legendary",style:"phoenix",trail:"phoenix",trailName: "Огненное перо", primary: "#dc2626", secondary: "#fbbf24", accent: "#ffedd5" },
+
+      { id: "void_anomaly",   name: "Аномалия ???",    rarity: "mystery", style: "void",   trail: "void",    trailName: "Искривление",   primary: "#18181b", secondary: "#f43f5e", accent: "#fda4af" },
+      { id: "prism_omega",    name: "Призма Омега ???",rarity: "mystery", style: "prism",  trail: "prism",   trailName: "Радужный разлом",primary: "#be123c", secondary: "#38bdf8", accent: "#fde047" },
+
+      { id: "storm_overlord", name: "Повелитель Грозы",rarity: "lighting",style:"storm",  trail: "storm",   trailName: "Молнии грозы",  primary: "#0369a1", secondary: "#22d3ee", accent: "#facc15" },
+      { id: "thunder_core",   name: "Ядро Молнии",     rarity: "lighting",style:"thunder",trail: "thunder", trailName: "Электрический разряд",primary:"#1d4ed8",secondary:"#67e8f9",accent:"#fef08a" }
+    ];
+
+    const CASES = [
       {
-        id: 'classic',
-        name: 'Классика',
-        rarity: 'common',
-        rarityLabel: 'Обычный',
-        main: '#ff771c',
-        second: '#d94e00',
-        seam: '#2c1104',
-        glow: 'rgba(255, 119, 28, 0.25)'
+        id: "rookie",
+        name: "1) Кейс Новичка",
+        price: 150,
+        limited: false,
+        chances: { common: 45, rare: 30, epic: 15, legendary: 8, mystery: 2, lighting: 0 }
       },
       {
-        id: 'street',
-        name: 'Street Gray',
-        rarity: 'common',
-        rarityLabel: 'Обычный',
-        main: '#8b9bb8',
-        second: '#596782',
-        seam: '#1a202c',
-        glow: 'rgba(139, 155, 184, 0.25)'
+        id: "steel",
+        name: "2) Стальной Кейс",
+        price: 500,
+        limited: false,
+        chances: { common: 30, rare: 35, epic: 20, legendary: 10, mystery: 5, lighting: 0 }
       },
       {
-        id: 'mint',
-        name: 'Mint Court',
-        rarity: 'common',
-        rarityLabel: 'Обычный',
-        main: '#25c29d',
-        second: '#14876c',
-        seam: '#072e25',
-        glow: 'rgba(37, 194, 157, 0.28)'
+        id: "mythic",
+        name: "3) Мифический Кейс",
+        price: 1200,
+        limited: false,
+        chances: { common: 25, rare: 40, epic: 20, legendary: 12, mystery: 3, lighting: 0 }
       },
       {
-        id: 'cyber',
-        name: 'Cyber Neon',
-        rarity: 'epic',
-        rarityLabel: 'Эпический',
-        main: '#b65cff',
-        second: '#4f7cff',
-        seam: '#180d33',
-        glow: 'rgba(182, 92, 255, 0.45)'
+        id: "legendary",
+        name: "4) Легендарный кейс",
+        price: 3000,
+        limited: false,
+        chances: { common: 0, rare: 20, epic: 45, legendary: 25, mystery: 10, lighting: 0 }
       },
       {
-        id: 'crimson',
-        name: 'Crimson Rush',
-        rarity: 'epic',
-        rarityLabel: 'Эпический',
-        main: '#ff3b6b',
-        second: '#9e133b',
-        seam: '#2b0510',
-        glow: 'rgba(255, 59, 107, 0.45)'
-      },
-      {
-        id: 'royal_gold',
-        name: 'Royal Gold',
-        rarity: 'legendary',
-        rarityLabel: 'Легендарный',
-        main: '#ffd026',
-        second: '#ff7b00',
-        seam: '#3b2100',
-        glow: 'rgba(255, 208, 38, 0.6)'
-      },
-      {
-        id: 'inferno',
-        name: 'Inferno Crown',
-        rarity: 'legendary',
-        rarityLabel: 'Легендарный',
-        main: '#ffae00',
-        second: '#ff2600',
-        seam: '#2b0700',
-        glow: 'rgba(255, 90, 0, 0.65)'
+        id: "storm",
+        name: "5) Кейс Грозы",
+        price: 3999,
+        limited: true,
+        chances: { common: 0, rare: 0, epic: 45, legendary: 40, mystery: 10, lighting: 5 }
       }
     ];
 
-    const CASE_POOLS = {
-      common: {
-        title: 'Обычный бокс (100 🪙)',
-        weights: { common: 74, epic: 22, legendary: 4 }
-      },
-      epic: {
-        title: 'Эпический бокс (500 🪙)',
-        weights: { common: 28, epic: 50, legendary: 22 }
-      },
-      legendary: {
-        title: 'Легендарный бокс (3000 🪙)',
-        weights: { common: 5, epic: 40, legendary: 55 }
-      }
+    const STORAGE_KEY = "royal_basket_x_state_v1";
+    const defaultState = {
+      coins: 650,
+      score: 0,
+      streak: 0,
+      ownedSkins: ["classic_orange"],
+      equippedSkin: "classic_orange",
+      soundOn: true
     };
-
-    const STORAGE_KEY = 'royal_basket_save_v1';
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return {
-            coins: typeof parsed.coins === 'number' ? parsed.coins : 150,
-            streak: typeof parsed.streak === 'number' ? parsed.streak : 0,
-            owned: Array.isArray(parsed.owned) && parsed.owned.length ? parsed.owned : ['classic'],
-            equipped: SKINS.some(s => s.id === parsed.equipped) ? parsed.equipped : 'classic'
-          };
-        }
-      } catch (e) {}
-      return {
-        coins: 150,
-        streak: 0,
-        owned: ['classic'],
-        equipped: 'classic'
-      };
+        if (!raw) return { ...defaultState };
+        const parsed = JSON.parse(raw);
+        return {
+          coins: typeof parsed.coins === "number" ? parsed.coins : defaultState.coins,
+          score: typeof parsed.score === "number" ? parsed.score : 0,
+          streak: typeof parsed.streak === "number" ? parsed.streak : 0,
+          ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ["classic_orange"],
+          equippedSkin: SKINS.some(s => s.id === parsed.equippedSkin) ? parsed.equippedSkin : "classic_orange",
+          soundOn: typeof parsed.soundOn === "boolean" ? parsed.soundOn : true
+        };
+      } catch {
+        return { ...defaultState };
+      }
     }
 
-    const state = loadState();
-    let isOpeningCase = false;
-
+    let state = loadState();
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     }
 
-    const coinsEl = document.getElementById('coinsEl');
-    const streakEl = document.getElementById('streakEl');
-    const toastEl = document.getElementById('toast');
+    // --- Realistic procedural Web Audio sound effects (rim, net swish, bounce, case tick, win) ---
+    class SoundEngine {
+      constructor() { this.ctx = null; }
+      ensure() {
+        if (!state.soundOn) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      playBounce(intensity = 0.6) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(145 * (0.85 + intensity * 0.3), now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.13);
+        gain.gain.setValueAtTime(Math.min(0.35, 0.12 + intensity * 0.22), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.15);
+      }
+      playRim() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [420, 695, 1080].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = idx === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + 0.11);
+          gain.gain.setValueAtTime(0.11 / (idx + 1), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.13);
+        });
+      }
+      playNetSwish() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const duration = 0.34;
+        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = "bandpass";
+        bandpass.frequency.setValueAtTime(1350, now);
+        bandpass.frequency.exponentialRampToValueAtTime(2900, now + 0.14);
+        bandpass.frequency.exponentialRampToValueAtTime(950, now + duration);
+        bandpass.Q.setValueAtTime(2.6, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.002, now + duration);
+
+        noise.connect(bandpass);
+        bandpass.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+      playTick() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(760, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.035);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.045);
+      }
+      playWin(isHigh) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const notes = isHigh ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+        notes.forEach((f, i) => {
+          const now = ctx.currentTime + i * 0.075;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(f, now);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.25);
+        });
+      }
+    }
+    const sound = new SoundEngine();
+
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
 
     function updateHud() {
-      coinsEl.textContent = state.coins;
-      streakEl.textContent = state.streak;
-      document.querySelectorAll('.buy-btn').forEach(btn => {
-        const price = Number(btn.dataset.price);
-        btn.disabled = isOpeningCase || state.coins < price;
-      });
-      renderInventory();
+      document.getElementById("coinsVal").textContent = state.coins;
+      document.getElementById("scoreVal").textContent = state.score;
+      document.getElementById("streakVal").textContent = state.streak;
+      document.getElementById("ownedCount").textContent = state.ownedSkins.length;
+      document.getElementById("totalCount").textContent = SKINS.length;
+      document.getElementById("soundBtn").textContent = state.soundOn ? "🔊 Звук: ВКЛ" : "🔇 Звук: ВЫКЛ";
     }
 
-    let toastTimer = null;
-    function showToast(text) {
-      toastEl.textContent = text;
-      toastEl.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    // --- Canvas & Physics ---
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = 0, height = 0, dpr = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      resetBallPosition(true);
     }
-
-    // Переключение вкладок
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === `tab-${target}`));
-        if (target === 'inv') renderInventory();
-        if (target === 'cases') updateHud();
-      });
-    });
-
-    // --- ИГРОВОЙ ДВИЖОК (СВАЙПЫ) ---
-    const canvas = document.getElementById('court');
-    const ctx = canvas.getContext('2d');
-    const resetBallBtn = document.getElementById('resetBallBtn');
-
-    const W = canvas.width;
-    const H = canvas.height;
-    const GRAVITY = 0.44;
-    const FLOOR_Y = 532;
 
     const hoop = {
-      x: 356,
-      y: 205,
-      rimRadius: 36,
-      netHeight: 50,
-      boardX: 404
+      x: 0, y: 0, rimWidth: 82, rimRadius: 5,
+      backboardX: 0, backboardTop: 0, backboardHeight: 108,
+      netPhase: 0, netSwing: 0, moveDir: 1
     };
 
-    const spawnPos = { x: 112, y: 458 };
     const ball = {
-      x: spawnPos.x,
-      y: spawnPos.y,
-      r: 23,
-      vx: 0,
-      vy: 0,
-      angle: 0,
-      va: 0,
-      flying: false,
-      scored: false,
-      cleanShot: true,
-      trail: []
+      x: 0, y: 0, vx: 0, vy: 0, r: 22,
+      spin: 0, vSpin: 0,
+      inFlight: false, scoredThisShot: false,
+      passedTopRim: false,
+      trail: [],
+      spawnX: 0, spawnY: 0
     };
 
-    let aiming = false;
-    let pointerStart = null;
-    let pointerCurrent = null;
-    let particles = [];
-    let netWave = 0;
+    const particles = [];
+    const clouds = [
+      { x: 0.15, y: 0.18, s: 1.0, spd: 0.006 },
+      { x: 0.55, y: 0.13, s: 1.25, spd: 0.004 },
+      { x: 0.85, y: 0.22, s: 0.85, spd: 0.008 }
+    ];
+    const birds = Array.from({ length: 5 }, (_, i) => ({
+      x: 0.2 + i * 0.14, y: 0.19 + (i % 2) * 0.025, phase: i * 1.1, spd: 0.025
+    }));
 
-    function getEquippedSkin() {
-      return SKINS.find(s => s.id === state.equipped) || SKINS[0];
+    function updateHoopGeometry(timeSec = 0) {
+      const baseX = Math.min(width * 0.74, width - 95);
+      const bob = state.score >= 5 ? Math.sin(timeSec * 1.4) * Math.min(65, width * 0.1) : 0;
+      hoop.x = Math.max(width * 0.45, Math.min(width - 75, baseX + bob));
+      hoop.y = Math.max(150, Math.min(height * 0.36, 235));
+      hoop.backboardX = hoop.x + hoop.rimWidth * 0.54;
+      hoop.backboardTop = hoop.y - 78;
     }
 
-    function resetBall() {
-      ball.x = spawnPos.x;
-      ball.y = spawnPos.y;
-      ball.vx = 0;
-      ball.vy = 0;
-      ball.angle = 0;
-      ball.va = 0;
-      ball.flying = false;
-      ball.scored = false;
-      ball.cleanShot = true;
-      ball.trail = [];
-      aiming = false;
-      pointerStart = null;
-      pointerCurrent = null;
-    }
-
-    resetBallBtn.addEventListener('click', resetBall);
-
-    function toCanvasCoords(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: ((clientX - rect.left) / rect.width) * W,
-        y: ((clientY - rect.top) / rect.height) * H
-      };
-    }
-
-    function computeVelocity(start, current) {
-      // Поддержка свайпа как назад (рогатка), так и вверх/в сторону кольца
-      let dx = current.x - start.x;
-      let dy = current.y - start.y;
-
-      // Если свайп идёт в сторону от кольца (влево-вниз), инвертируем как натяжение
-      if (dx < -25 && dy > 25) {
-        dx = -dx;
-        dy = -dy;
+    function resetBallPosition(force = false) {
+      updateHoopGeometry(performance.now() * 0.001);
+      ball.spawnX = Math.max(66, Math.min(width * 0.26, 175));
+      ball.spawnY = Math.min(height - 95, Math.max(height * 0.72, 260));
+      if (force || !ball.inFlight) {
+        ball.x = ball.spawnX;
+        ball.y = ball.spawnY;
+        ball.vx = 0;
+        ball.vy = 0;
+        ball.spin = 0;
+        ball.vSpin = 0;
+        ball.inFlight = false;
+        ball.scoredThisShot = false;
+        ball.passedTopRim = false;
       }
-
-      const vx = Math.max(2.5, Math.min(18.5, dx * 0.085 + (hoop.x - ball.x) * 0.012));
-      const vy = Math.max(-21.5, Math.min(-6.5, dy * 0.095 - 5.5));
-      return { vx, vy };
     }
 
-    canvas.addEventListener('pointerdown', (e) => {
-      if (ball.flying) return;
-      const pt = toCanvasCoords(e.clientX, e.clientY);
-      if (Math.hypot(pt.x - ball.x, pt.y - ball.y) <= ball.r + 56) {
-        canvas.setPointerCapture(e.pointerId);
-        aiming = true;
-        pointerStart = pt;
-        pointerCurrent = pt;
+    window.addEventListener("resize", resize);
+    resize();
+
+    let drag = { active: false, startX: 0, startY: 0, currX: 0, currY: 0 };
+
+    function getPointerPos(e) {
+      if (e.touches && e.touches.length) {
+        return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+      if (e.changedTouches && e.changedTouches.length) {
+        return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+      }
+      return { x: e.clientX, y: e.clientY };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (document.getElementById("shopModal").classList.contains("open")) return;
+      sound.ensure();
+      const p = getPointerPos(e);
+      if (!ball.inFlight) {
+        drag = { active: true, startX: p.x, startY: p.y, currX: p.x, currY: p.y };
       }
     });
 
-    canvas.addEventListener('pointermove', (e) => {
-      if (!aiming) return;
-      pointerCurrent = toCanvasCoords(e.clientX, e.clientY);
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drag.active) return;
+      const p = getPointerPos(e);
+      drag.currX = p.x;
+      drag.currY = p.y;
     });
 
-    function releaseSwipe(e) {
-      if (!aiming) return;
-      if (e && canvas.hasPointerCapture(e.pointerId)) {
-        canvas.releasePointerCapture(e.pointerId);
-      }
-      aiming = false;
-      if (pointerStart && pointerCurrent) {
-        const dist = Math.hypot(pointerCurrent.x - pointerStart.x, pointerCurrent.y - pointerStart.y);
-        if (dist > 16) {
-          const vel = computeVelocity(pointerStart, pointerCurrent);
-          ball.vx = vel.vx;
-          ball.vy = vel.vy;
-          ball.va = ball.vx * 0.026;
-          ball.flying = true;
-          ball.scored = false;
-          ball.cleanShot = true;
-        }
-      }
-      pointerStart = null;
-      pointerCurrent = null;
+    function releaseSwipe() {
+      if (!drag.active) return;
+      drag.active = false;
+      const dx = drag.currX - drag.startX;
+      const dy = drag.currY - drag.startY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 18) return;
+
+      // Launch along swipe direction with arcing lift toward hoop
+      const power = Math.min(dist, 340) / 340;
+      const speed = 640 + power * 680;
+      const angle = Math.atan2(dy - Math.abs(dx) * 0.48, dx);
+      ball.vx = Math.cos(angle) * speed;
+      ball.vy = Math.sin(angle) * speed - 180 * power;
+      ball.vSpin = (ball.vx * 0.012) + (dx > 0 ? 7 : -7);
+      ball.inFlight = true;
+      ball.scoredThisShot = false;
+      ball.passedTopRim = false;
+      sound.playBounce(0.35);
     }
 
-    canvas.addEventListener('pointerup', releaseSwipe);
-    canvas.addEventListener('pointercancel', releaseSwipe);
+    canvas.addEventListener("pointerup", releaseSwipe);
+    canvas.addEventListener("pointercancel", () => { drag.active = false; });
 
-    function spawnBurst(x, y, color, count = 14) {
+    function spawnParticles(x, y, color, count = 14, speedMult = 1) {
       for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const spd = 1.8 + Math.random() * 4.2;
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (55 + Math.random() * 210) * speedMult;
         particles.push({
-          x,
-          y,
+          x, y,
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 1.5,
-          r: 2.5 + Math.random() * 3,
+          vy: Math.sin(ang) * spd - 60,
+          r: 2.5 + Math.random() * 3.5,
           color,
-          life: 1
+          life: 1,
+          decay: 1.4 + Math.random() * 1.2
         });
       }
     }
 
-    function collideRimNode(rx, ry) {
-      const dx = ball.x - rx;
-      const dy = ball.y - ry;
-      const dist = Math.hypot(dx, dy);
-      const minDist = ball.r + 4;
-      if (dist < minDist && dist > 0.001) {
-        const nx = dx / dist;
-        const ny = dy / dist;
-        ball.x = rx + nx * minDist;
-        ball.y = ry + ny * minDist;
-        const dot = ball.vx * nx + ball.vy * ny;
-        if (dot < 0) {
-          ball.vx = (ball.vx - 2 * dot * nx) * 0.68;
-          ball.vy = (ball.vy - 2 * dot * ny) * 0.68;
-          ball.va += (Math.random() - 0.5) * 0.12;
-          ball.cleanShot = false;
-          netWave = 1;
-        }
-      }
-    }
-
-    function onGoalScored() {
-      if (ball.scored) return;
-      ball.scored = true;
-      netWave = 1.25;
-
-      const baseReward = Math.floor(Math.random() * 171) + 30; // 30..200
-      const cleanBonus = ball.cleanShot ? 25 : 0;
-      const total = baseReward + cleanBonus;
-
-      state.coins += total;
+    function onScoreGoal(isSwish) {
+      if (ball.scoredThisShot) return;
+      ball.scoredThisShot = true;
       state.streak += 1;
+      state.score += 1;
+      const baseReward = isSwish ? 120 : 65;
+      const bonus = Math.min(60, (state.streak - 1) * 10);
+      const earned = baseReward + bonus;
+      state.coins += earned;
+      hoop.netSwing = isSwish ? 1.0 : 0.72;
+      sound.playNetSwish();
+      sound.playWin(state.streak >= 3);
+      spawnParticles(hoop.x, hoop.y + 18, "#fbbf24", 22, 1.15);
+      spawnParticles(hoop.x, hoop.y + 18, "#4ade80", 12, 0.9);
+      showToast(`${isSwish ? "✨ ЧИСТЫЙ СВИШ!" : "🏀 ГОЛ!"} +${earned} монет`);
       saveState();
       updateHud();
-
-      const skin = getEquippedSkin();
-      spawnBurst(hoop.x, hoop.y + 10, skin.main, 18);
-      showToast(
-        cleanBonus > 0
-          ? `🎯 СВИТШ! +${total} монет (${baseReward} + ${cleanBonus} бонус)`
-          : `🏀 ГОЛ! +${total} монет`
-      );
     }
 
-    function updatePhysics() {
-      if (netWave > 0) {
-        netWave = Math.max(0, netWave - 0.045);
+    function collideCirclePoint(px, py, radius) {
+      const dx = ball.x - px;
+      const dy = ball.y - py;
+      const dist = Math.hypot(dx, dy);
+      const minDist = ball.r + radius;
+      if (dist < minDist && dist > 0.0001) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        ball.x = px + nx * (minDist + 0.5);
+        ball.y = py + ny * (minDist + 0.5);
+        const vn = ball.vx * nx + ball.vy * ny;
+        if (vn < 0) {
+          const restitution = 0.74;
+          ball.vx -= (1 + restitution) * vn * nx;
+          ball.vy -= (1 + restitution) * vn * ny;
+          ball.vSpin += (ball.vx * ny - ball.vy * nx) * 0.008;
+          sound.playRim();
+          spawnParticles(px, py, "#fde047", 6, 0.6);
+        }
+      }
+    }
+
+    function stepPhysics(dt, timeSec) {
+      updateHoopGeometry(timeSec);
+      hoop.netSwing *= Math.pow(0.08, dt);
+      hoop.netPhase += dt * 11;
+
+      for (const c of clouds) {
+        c.x += c.spd * dt;
+        if (c.x > 1.2) c.x = -0.2;
+      }
+      for (const b of birds) {
+        b.x += b.spd * dt;
+        b.phase += dt * 7;
+        if (b.x > 1.15) b.x = -0.15;
       }
 
-      if (ball.flying) {
-        const prevY = ball.y;
-        ball.vy += GRAVITY;
-        ball.x += ball.vx;
-        ball.y += ball.vy;
-        ball.angle += ball.va;
+      const activeSkin = SKINS.find(s => s.id === state.equippedSkin) || SKINS[0];
 
-        ball.trail.push({ x: ball.x, y: ball.y });
-        if (ball.trail.length > 9) ball.trail.shift();
+      if (ball.inFlight) {
+        const gravity = 1180;
+        ball.vy += gravity * dt;
+        ball.vx *= Math.pow(0.992, dt * 60);
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.spin += ball.vSpin * dt;
 
-        const leftRimX = hoop.x - hoop.rimRadius;
-        const rightRimX = hoop.x + hoop.rimRadius;
-
-        collideRimNode(leftRimX, hoop.y);
-        collideRimNode(rightRimX, hoop.y);
-
-        // Столкновение с щитом
-        if (
-          ball.x + ball.r > hoop.boardX &&
-          ball.x - ball.r < hoop.boardX + 12 &&
-          ball.y + ball.r > hoop.y - 78 &&
-          ball.y - ball.r < hoop.y + 18 &&
-          ball.vx > 0
-        ) {
-          ball.x = hoop.boardX - ball.r;
-          ball.vx *= -0.66;
-          ball.cleanShot = false;
+        // Trail emission
+        if (Math.hypot(ball.vx, ball.vy) > 120) {
+          ball.trail.push({
+            x: ball.x, y: ball.y, r: ball.r * 0.85,
+            life: 1, skin: activeSkin, t: timeSec
+          });
         }
 
-        // Проверка прохождения мяча сквозь кольцо сверху вниз
+        // Check if ball passes above rim level
+        const leftRimX = hoop.x - hoop.rimWidth * 0.48;
+        const rightRimX = hoop.x + hoop.rimWidth * 0.48;
+        if (ball.y < hoop.y - 6 && ball.x > leftRimX - 8 && ball.x < rightRimX + 8) {
+          ball.passedTopRim = true;
+        }
+
+        // Check score when falling through hoop opening
         if (
-          !ball.scored &&
+          ball.passedTopRim &&
+          !ball.scoredThisShot &&
           ball.vy > 0 &&
-          prevY <= hoop.y + 8 &&
-          ball.y >= hoop.y + 8 &&
-          ball.x > leftRimX + 5 &&
-          ball.x < rightRimX - 5
+          ball.y >= hoop.y + 4 &&
+          ball.y <= hoop.y + 34 &&
+          ball.x > leftRimX + 6 &&
+          ball.x < rightRimX - 6
         ) {
-          onGoalScored();
+          const nearRim = Math.abs(ball.x - hoop.x) > hoop.rimWidth * 0.24;
+          onScoreGoal(!nearRim);
         }
 
-        // Отскок от пола или возврат на позицию броска
-        if (ball.y + ball.r >= FLOOR_Y) {
-          ball.y = FLOOR_Y - ball.r;
-          ball.vy *= -0.52;
-          ball.vx *= 0.78;
-          ball.va = ball.vx * 0.03;
+        // Rim edges collision
+        collideCirclePoint(leftRimX, hoop.y, hoop.rimRadius);
+        collideCirclePoint(rightRimX, hoop.y, hoop.rimRadius);
 
-          if (Math.abs(ball.vy) < 1.6 && Math.abs(ball.vx) < 1.2) {
-            if (!ball.scored) {
-              state.streak = 0;
-              saveState();
-              updateHud();
-            }
-            resetBall();
+        // Backboard collision
+        if (
+          ball.x + ball.r > hoop.backboardX &&
+          ball.x - ball.r < hoop.backboardX + 12 &&
+          ball.y + ball.r > hoop.backboardTop &&
+          ball.y - ball.r < hoop.backboardTop + hoop.backboardHeight
+        ) {
+          if (ball.vx > 0) {
+            ball.x = hoop.backboardX - ball.r;
+            ball.vx = -ball.vx * 0.72;
+            sound.playRim();
           }
         }
 
-        if (ball.x < -70 || ball.x > W + 80 || ball.y > H + 80) {
-          if (!ball.scored) {
+        // Ground collision
+        const groundY = height - 48;
+        if (ball.y + ball.r >= groundY) {
+          ball.y = groundY - ball.r;
+          if (Math.abs(ball.vy) > 130) {
+            ball.vy = -ball.vy * 0.62;
+            ball.vx *= 0.82;
+            ball.vSpin = ball.vx * 0.04;
+            sound.playBounce(Math.min(1, Math.abs(ball.vy) / 650));
+          } else {
+            ball.vy = 0;
+            ball.vx *= 0.85;
+            if (Math.abs(ball.vx) < 18) {
+              if (!ball.scoredThisShot && state.streak > 0) {
+                state.streak = 0;
+                saveState();
+                updateHud();
+              }
+              resetBallPosition(true);
+            }
+          }
+        }
+
+        // Out of bounds reset
+        if (ball.x < -80 || ball.x > width + 120 || ball.y > height + 120) {
+          if (!ball.scoredThisShot && state.streak > 0) {
             state.streak = 0;
             saveState();
             updateHud();
           }
-          resetBall();
+          resetBallPosition(true);
         }
+      }
+
+      for (let i = ball.trail.length - 1; i >= 0; i--) {
+        ball.trail[i].life -= dt * 2.4;
+        ball.trail[i].r *= Math.pow(0.95, dt * 60);
+        if (ball.trail[i].life <= 0) ball.trail.splice(i, 1);
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.16;
-        p.life -= 0.032;
+        p.vy += 420 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= p.decay * dt;
         if (p.life <= 0) particles.splice(i, 1);
       }
     }
 
-    function drawBallShape(x, y, r, angle, skin) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
+    // --- Nature Background Rendering ---
+    function drawNatureBackground(timeSec) {
+      const groundY = height - 48;
 
-      if (skin.glow) {
-        ctx.shadowColor = skin.glow;
-        ctx.shadowBlur = 16;
-      }
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+      sky.addColorStop(0, "#0c4a6e");
+      sky.addColorStop(0.45, "#0284c7");
+      sky.addColorStop(0.82, "#7dd3fc");
+      sky.addColorStop(1, "#fde68a");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, groundY);
 
-      const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.15, 0, 0, r);
-      grad.addColorStop(0, skin.main);
-      grad.addColorStop(1, skin.second);
-
-      ctx.fillStyle = grad;
+      // Warm sun & glow
+      const sunX = width * 0.78;
+      const sunY = height * 0.16;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 130);
+      sunGlow.addColorStop(0, "rgba(254, 249, 195, 0.95)");
+      sunGlow.addColorStop(0.35, "rgba(253, 224, 71, 0.45)");
+      sunGlow.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = sunGlow;
       ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.arc(sunX, sunY, 130, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = skin.seam;
-      ctx.lineWidth = 2.2;
-
-      // Горизонтальная и вертикальная линии
+      ctx.fillStyle = "#fef9c3";
       ctx.beginPath();
-      ctx.moveTo(-r + 1, 0);
-      ctx.lineTo(r - 1, 0);
-      ctx.moveTo(0, -r + 1);
-      ctx.lineTo(0, r - 1);
-      ctx.stroke();
+      ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Боковые дуги баскетбольного мяча
-      ctx.beginPath();
-      ctx.arc(-r * 0.78, 0, r * 0.72, -0.95, 0.95);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(r * 0.78, 0, r * 0.72, Math.PI - 0.95, Math.PI + 0.95);
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    function drawCourt() {
-      ctx.clearRect(0, 0, W, H);
-
-      // Фон зала
-      const sky = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
-      sky.addColorStop(0, '#0f1833');
-      sky.addColorStop(1, '#182447');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, FLOOR_Y);
-
-      // Декоративные световые полосы
-      ctx.fillStyle = 'rgba(79, 124, 255, 0.06)';
-      ctx.fillRect(42, 0, 80, FLOOR_Y);
-      ctx.fillRect(210, 0, 110, FLOOR_Y);
-
-      // Паркетный пол
-      const floor = ctx.createLinearGradient(0, FLOOR_Y, 0, H);
-      floor.addColorStop(0, '#4a2e1b');
-      floor.addColorStop(1, '#2a180d');
-      ctx.fillStyle = floor;
-      ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
-
-      ctx.strokeStyle = '#ff9843';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, FLOOR_Y);
-      ctx.lineTo(W, FLOOR_Y);
-      ctx.stroke();
-
-      // Стойка щита
-      ctx.fillStyle = '#394975';
-      ctx.fillRect(hoop.boardX + 14, hoop.y + 12, 14, FLOOR_Y - (hoop.y + 12));
-      ctx.fillRect(hoop.boardX + 10, hoop.y - 22, 12, 10);
-
-      // Баскетбольный щит
-      ctx.fillStyle = '#eef3ff';
-      ctx.fillRect(hoop.boardX, hoop.y - 78, 11, 96);
-      ctx.strokeStyle = '#ff3b30';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(hoop.boardX - 24, hoop.y - 42, 24, 32);
-
-      // Сетка с лёгкой анимацией при попадании
-      const leftX = hoop.x - hoop.rimRadius;
-      const rightX = hoop.x + hoop.rimRadius;
-      const sway = Math.sin(Date.now() * 0.025) * netWave * 8;
-
-      ctx.strokeStyle = 'rgba(235, 243, 255, 0.78)';
-      ctx.lineWidth = 2;
-      const strands = 6;
-      for (let i = 0; i <= strands; i++) {
-        const t = i / strands;
-        const topX = leftX + (rightX - leftX) * t;
-        const botX = hoop.x - hoop.rimRadius * 0.62 + (hoop.rimRadius * 1.24) * t + sway;
+      // Clouds
+      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      for (const c of clouds) {
+        const cx = c.x * width;
+        const cy = c.y * height;
+        const r = 24 * c.s;
         ctx.beginPath();
-        ctx.moveTo(topX, hoop.y + 2);
-        ctx.lineTo(botX, hoop.y + hoop.netHeight);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.9, cy + 4, r * 0.78, 0, Math.PI * 2);
+        ctx.arc(cx - r * 0.9, cy + 6, r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Birds
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+      ctx.lineWidth = 1.8;
+      for (const b of birds) {
+        const bx = b.x * width;
+        const by = b.y * height + Math.sin(b.phase * 0.5) * 4;
+        const wing = Math.sin(b.phase) * 5;
+        ctx.beginPath();
+        ctx.moveTo(bx - 7, by - wing);
+        ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+        ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by - wing);
         ctx.stroke();
       }
 
-      // Обод кольца
-      ctx.strokeStyle = '#ff472e';
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
+      // Distant mountain range
+      ctx.fillStyle = "#3b6e8c";
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(0, groundY - 125);
+      ctx.lineTo(width * 0.18, groundY - 210);
+      ctx.lineTo(width * 0.36, groundY - 135);
+      ctx.lineTo(width * 0.58, groundY - 230);
+      ctx.lineTo(width * 0.82, groundY - 145);
+      ctx.lineTo(width, groundY - 195);
+      ctx.lineTo(width, groundY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pine forest silhouettes
+      ctx.fillStyle = "#14532d";
+      const treeSpacing = 28;
+      for (let x = -10; x < width + 30; x += treeSpacing) {
+        const sway = Math.sin(timeSec * 1.5 + x * 0.03) * 2.5;
+        const h = 42 + ((x * 13) % 24);
+        ctx.beginPath();
+        ctx.moveTo(x, groundY - 18);
+        ctx.lineTo(x + treeSpacing * 0.5 + sway, groundY - 18 - h);
+        ctx.lineTo(x + treeSpacing, groundY - 18);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Lush meadow & outdoor court surface
+      const meadow = ctx.createLinearGradient(0, groundY - 22, 0, height);
+      meadow.addColorStop(0, "#16a34a");
+      meadow.addColorStop(0.28, "#15803d");
+      meadow.addColorStop(1, "#0f172a");
+      ctx.fillStyle = meadow;
+      ctx.fillRect(0, groundY - 22, width, height - groundY + 22);
+
+      // Court line
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY + 6);
+      ctx.lineTo(width, groundY + 6);
+      ctx.stroke();
+    }
+
+    // --- Hoop & Net Rendering ---
+    function drawHoopBack(timeSec) {
+      const leftX = hoop.x - hoop.rimWidth * 0.48;
+      const rightX = hoop.x + hoop.rimWidth * 0.48;
+
+      // Pole
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(hoop.backboardX + 6, hoop.backboardTop + 30, 12, (height - 48) - (hoop.backboardTop + 30));
+
+      // Backboard
+      ctx.fillStyle = "rgba(241, 245, 249, 0.9)";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(hoop.backboardX - 4, hoop.backboardTop, 13, hoop.backboardHeight, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Back half of net
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 1.6;
+      const netH = 44;
+      const swingX = Math.sin(hoop.netPhase) * hoop.netSwing * 14;
+      for (let i = 0; i <= 6; i++) {
+        const t = i / 6;
+        const topX = leftX + (rightX - leftX) * t;
+        const botX = hoop.x + (topX - hoop.x) * 0.62 + swingX;
+        ctx.beginPath();
+        ctx.moveTo(topX, hoop.y + 2);
+        ctx.lineTo(botX, hoop.y + netH);
+        ctx.stroke();
+      }
+    }
+
+    function drawHoopFront() {
+      const leftX = hoop.x - hoop.rimWidth * 0.48;
+      const rightX = hoop.x + hoop.rimWidth * 0.48;
+      const netH = 44;
+      const swingX = Math.sin(hoop.netPhase) * hoop.netSwing * 14;
+
+      // Front net strands
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= 6; i++) {
+        const t = i / 6;
+        const topX = leftX + (rightX - leftX) * t;
+        const botX = hoop.x + (topX - hoop.x) * 0.62 + swingX;
+        ctx.beginPath();
+        ctx.moveTo(topX, hoop.y + 3);
+        ctx.lineTo(botX, hoop.y + netH);
+        ctx.stroke();
+      }
+
+      // Rim bar
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(leftX, hoop.y);
       ctx.lineTo(rightX, hoop.y);
       ctx.stroke();
 
-      // След летящего мяча
-      const skin = getEquippedSkin();
-      for (let i = 0; i < ball.trail.length; i++) {
-        const tr = ball.trail[i];
-        const ratio = (i + 1) / ball.trail.length;
-        ctx.fillStyle = skin.glow || 'rgba(255, 123, 28, 0.25)';
-        ctx.globalAlpha = ratio * 0.35;
-        ctx.beginPath();
-        ctx.arc(tr.x, tr.y, ball.r * ratio * 0.75, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      // Rim joints
+      ctx.fillStyle = "#f87171";
+      ctx.beginPath();
+      ctx.arc(leftX, hoop.y, hoop.rimRadius, 0, Math.PI * 2);
+      ctx.arc(rightX, hoop.y, hoop.rimRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-      // Превью траектории свайпа
-      if (aiming && pointerStart && pointerCurrent) {
-        const dist = Math.hypot(pointerCurrent.x - pointerStart.x, pointerCurrent.y - pointerStart.y);
-        if (dist > 16) {
-          const vel = computeVelocity(pointerStart, pointerCurrent);
-          for (let step = 1; step <= 11; step++) {
-            const t = step * 2.4;
-            const px = ball.x + vel.vx * t;
-            const py = ball.y + vel.vy * t + 0.5 * GRAVITY * t * t;
-            if (py > FLOOR_Y) break;
-            ctx.fillStyle = 'rgba(255, 224, 120, 0.78)';
-            ctx.beginPath();
-            ctx.arc(px, py, Math.max(2.2, 5.2 - step * 0.25), 0, Math.PI * 2);
-            ctx.fill();
+    // --- Unique Ball Models & Flight Trails ---
+    function drawBallModel(c2d, x, y, r, rot, skin, timeSec = 0) {
+      c2d.save();
+      c2d.translate(x, y);
+
+      if (skin.rarity === "lighting" || skin.rarity === "mystery" || skin.rarity === "legendary") {
+        c2d.shadowColor = RARITIES[skin.rarity].color;
+        c2d.shadowBlur = 16;
+      }
+
+      c2d.rotate(rot);
+
+      // Base sphere gradient
+      const grad = c2d.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.12, 0, 0, r);
+      grad.addColorStop(0, skin.secondary);
+      grad.addColorStop(0.75, skin.primary);
+      grad.addColorStop(1, "#090d16");
+
+      c2d.beginPath();
+      c2d.arc(0, 0, r, 0, Math.PI * 2);
+      c2d.fillStyle = grad;
+      c2d.fill();
+      c2d.shadowBlur = 0;
+
+      c2d.save();
+      c2d.beginPath();
+      c2d.arc(0, 0, r - 0.5, 0, Math.PI * 2);
+      c2d.clip();
+
+      switch (skin.style) {
+        case "classic": {
+          c2d.strokeStyle = skin.accent;
+          c2d.lineWidth = 2;
+          c2d.beginPath();
+          c2d.moveTo(-r, 0); c2d.lineTo(r, 0);
+          c2d.moveTo(0, -r); c2d.lineTo(0, r);
+          c2d.stroke();
+          c2d.beginPath();
+          c2d.arc(-r * 0.85, 0, r * 0.78, -Math.PI * 0.42, Math.PI * 0.42);
+          c2d.stroke();
+          c2d.beginPath();
+          c2d.arc(r * 0.85, 0, r * 0.78, Math.PI * 0.58, Math.PI * 1.42);
+          c2d.stroke();
+          break;
+        }
+        case "camo": {
+          c2d.fillStyle = skin.accent;
+          c2d.beginPath();
+          c2d.ellipse(-r * 0.35, -r * 0.25, r * 0.45, r * 0.25, 0.5, 0, Math.PI * 2);
+          c2d.ellipse(r * 0.3, r * 0.3, r * 0.4, r * 0.22, -0.4, 0, Math.PI * 2);
+          c2d.fill();
+          break;
+        }
+        case "marble": {
+          c2d.strokeStyle = "rgba(255,255,255,0.45)";
+          c2d.lineWidth = 2.2;
+          c2d.beginPath();
+          c2d.moveTo(-r, -r * 0.3);
+          c2d.bezierCurveTo(-r * 0.3, r * 0.4, r * 0.3, -r * 0.5, r, r * 0.25);
+          c2d.stroke();
+          break;
+        }
+        case "crystal": {
+          c2d.strokeStyle = skin.accent;
+          c2d.lineWidth = 1.8;
+          c2d.beginPath();
+          c2d.moveTo(0, -r); c2d.lineTo(r * 0.6, 0); c2d.lineTo(0, r); c2d.lineTo(-r * 0.6, 0); c2d.closePath();
+          c2d.stroke();
+          break;
+        }
+        case "stripes": {
+          c2d.fillStyle = skin.accent;
+          for (let yOff = -r * 0.6; yOff <= r * 0.6; yOff += r * 0.6) {
+            c2d.fillRect(-r, yOff - 2, r * 2, 4);
           }
+          break;
+        }
+        case "fangs": {
+          c2d.fillStyle = skin.accent;
+          for (let i = -2; i <= 2; i++) {
+            const xOff = i * r * 0.34;
+            c2d.beginPath();
+            c2d.moveTo(xOff - 3, -r * 0.2);
+            c2d.lineTo(xOff + 3, -r * 0.2);
+            c2d.lineTo(xOff, r * 0.28);
+            c2d.closePath();
+            c2d.fill();
+          }
+          break;
+        }
+        case "galaxy": {
+          c2d.fillStyle = skin.accent;
+          for (let i = 0; i < 7; i++) {
+            const a = i * 0.9;
+            c2d.beginPath();
+            c2d.arc(Math.cos(a) * r * 0.52, Math.sin(a) * r * 0.52, 1.8, 0, Math.PI * 2);
+            c2d.fill();
+          }
+          break;
+        }
+        case "grid": {
+          c2d.strokeStyle = skin.accent;
+          c2d.lineWidth = 1.2;
+          for (let g = -r; g <= r; g += r * 0.45) {
+            c2d.beginPath();
+            c2d.moveTo(-r, g); c2d.lineTo(r, g);
+            c2d.moveTo(g, -r); c2d.lineTo(g, r);
+            c2d.stroke();
+          }
+          break;
+        }
+        case "cracks": {
+          c2d.strokeStyle = skin.accent;
+          c2d.lineWidth = 2.2;
+          c2d.beginPath();
+          c2d.moveTo(-r * 0.8, -r * 0.2);
+          c2d.lineTo(-r * 0.15, r * 0.1);
+          c2d.lineTo(r * 0.2, -r * 0.35);
+          c2d.lineTo(r * 0.85, r * 0.15);
+          c2d.stroke();
+          break;
+        }
+        case "crown": {
+          c2d.strokeStyle = skin.accent;
+          c2d.lineWidth = 2.2;
+          c2d.beginPath();
+          c2d.moveTo(-r * 0.55, r * 0.25);
+          c2d.lineTo(-r * 0.6, -r * 0.35);
+          c2d.lineTo(-r * 0.2, 0);
+          c2d.lineTo(0, -r * 0.45);
+          c2d.lineTo(r * 0.2, 0);
+          c2d.lineTo(r * 0.6, -r * 0.35);
+          c2d.lineTo(r * 0.55, r * 0.25);
+          c2d.closePath();
+          c2d.stroke();
+          break;
+        }
+        case "royal": {
+          c2d.strokeStyle = skin.accent;
+          c2d.lineWidth = 2.4;
+          c2d.beginPath();
+          c2d.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+          c2d.stroke();
+          c2d.beginPath();
+          c2d.moveTo(-r * 0.62, 0); c2d.lineTo(r * 0.62, 0);
+          c2d.moveTo(0, -r * 0.62); c2d.lineTo(0, r * 0.62);
+          c2d.stroke();
+          break;
+        }
+        case "phoenix": {
+          c2d.strokeStyle = skin.accent;
+          c2d.lineWidth = 2.2;
+          c2d.beginPath();
+          c2d.moveTo(-r * 0.7, r * 0.2);
+          c2d.quadraticCurveTo(0, -r * 0.8, r * 0.75, -r * 0.15);
+          c2d.stroke();
+          break;
+        }
+        case "void": {
+          c2d.strokeStyle = skin.secondary;
+          c2d.lineWidth = 2.4;
+          c2d.beginPath();
+          c2d.arc(0, 0, r * 0.48, 0, Math.PI * 1.45);
+          c2d.stroke();
+          break;
+        }
+        case "prism": {
+          const colors = ["#f43f5e", "#f59e0b", "#4ade80", "#38bdf8", "#c084fc"];
+          colors.forEach((col, idx) => {
+            c2d.strokeStyle = col;
+            c2d.lineWidth = 2;
+            c2d.beginPath();
+            c2d.arc(0, 0, r * (0.3 + idx * 0.13), idx * 0.6, idx * 0.6 + 1.8);
+            c2d.stroke();
+          });
+          break;
+        }
+        case "storm":
+        case "thunder": {
+          c2d.strokeStyle = skin.accent;
+          c2d.lineWidth = 2.5;
+          c2d.beginPath();
+          c2d.moveTo(-r * 0.2, -r * 0.68);
+          c2d.lineTo(r * 0.25, -r * 0.05);
+          c2d.lineTo(-r * 0.08, r * 0.02);
+          c2d.lineTo(r * 0.28, r * 0.68);
+          c2d.stroke();
+          break;
         }
       }
 
-      // Мяч
-      drawBallShape(ball.x, ball.y, ball.r, ball.angle, skin);
+      c2d.restore();
 
-      // Частицы при голе
+      // Gloss highlight
+      c2d.fillStyle = "rgba(255, 255, 255, 0.28)";
+      c2d.beginPath();
+      c2d.ellipse(-r * 0.35, -r * 0.38, r * 0.32, r * 0.18, -0.5, 0, Math.PI * 2);
+      c2d.fill();
+
+      c2d.restore();
+    }
+
+    function drawTrails() {
+      for (const tr of ball.trail) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, tr.life * 0.65);
+        const s = tr.skin;
+        switch (s.trail) {
+          case "frost":
+          case "stars": {
+            ctx.fillStyle = s.secondary;
+            ctx.beginPath();
+            ctx.moveTo(tr.x, tr.y - tr.r * 0.55);
+            ctx.lineTo(tr.x + tr.r * 0.2, tr.y - tr.r * 0.2);
+            ctx.lineTo(tr.x + tr.r * 0.55, tr.y);
+            ctx.lineTo(tr.x + tr.r * 0.2, tr.y + tr.r * 0.2);
+            ctx.lineTo(tr.x, tr.y + tr.r * 0.55);
+            ctx.lineTo(tr.x - tr.r * 0.2, tr.y + tr.r * 0.2);
+            ctx.lineTo(tr.x - tr.r * 0.55, tr.y);
+            ctx.lineTo(tr.x - tr.r * 0.2, tr.y - tr.r * 0.2);
+            ctx.closePath();
+            ctx.fill();
+            break;
+          }
+          case "storm":
+          case "thunder": {
+            ctx.strokeStyle = s.accent;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(tr.x - 10, tr.y - 6);
+            ctx.lineTo(tr.x + 2, tr.y);
+            ctx.lineTo(tr.x - 4, tr.y + 4);
+            ctx.lineTo(tr.x + 10, tr.y + 8);
+            ctx.stroke();
+            break;
+          }
+          case "prism": {
+            ctx.strokeStyle = `hsl(${(tr.t * 360 + tr.life * 140) % 360}, 95%, 62%)`;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, tr.r * 0.7, 0, Math.PI * 2);
+            ctx.stroke();
+            break;
+          }
+          default: {
+            ctx.fillStyle = s.secondary;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, tr.r * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawAimLine() {
+      if (!drag.active || ball.inFlight) return;
+      const dx = drag.currX - drag.startX;
+      const dy = drag.currY - drag.startY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 18) return;
+
+      const power = Math.min(dist, 340) / 340;
+      const speed = 640 + power * 680;
+      const angle = Math.atan2(dy - Math.abs(dx) * 0.48, dx);
+      let vx = Math.cos(angle) * speed;
+      let vy = Math.sin(angle) * speed - 180 * power;
+      let px = ball.x;
+      let py = ball.y;
+
+      for (let i = 1; i <= 14; i++) {
+        const step = 0.045;
+        vy += 1180 * step;
+        px += vx * step;
+        py += vy * step;
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.85 - i * 0.05})`;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(2.5, 6.5 - i * 0.3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawParticles() {
       for (const p of particles) {
+        ctx.save();
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
-      ctx.globalAlpha = 1;
     }
 
-    function gameLoop() {
-      updatePhysics();
-      drawCourt();
-      requestAnimationFrame(gameLoop);
+    function render(timeSec) {
+      drawNatureBackground(timeSec);
+      drawHoopBack(timeSec);
+      drawTrails();
+      drawAimLine();
+
+      const activeSkin = SKINS.find(s => s.id === state.equippedSkin) || SKINS[0];
+      drawBallModel(ctx, ball.x, ball.y, ball.r, ball.spin, activeSkin, timeSec);
+
+      drawHoopFront();
+      drawParticles();
     }
 
-    // --- ГОРИЗОНТАЛЬНОЕ ОТКРЫТИЕ БОКСОВ ---
-    const rouletteTrack = document.getElementById('rouletteTrack');
-    const rouletteViewport = document.getElementById('rouletteViewport');
-    const dropResultEl = document.getElementById('dropResult');
-    const caseStageTitle = document.getElementById('caseStageTitle');
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const timeSec = now / 1000;
+      stepPhysics(dt, timeSec);
+      render(timeSec);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
 
-    function pickRarity(weights) {
-      const total = weights.common + weights.epic + weights.legendary;
-      let roll = Math.random() * total;
-      if (roll < weights.common) return 'common';
-      roll -= weights.common;
-      if (roll < weights.epic) return 'epic';
-      return 'legendary';
+    // --- Cases & Skins UI ---
+    const shopModal = document.getElementById("shopModal");
+    const casesSection = document.getElementById("casesSection");
+    const skinsSection = document.getElementById("skinsSection");
+    const casesGrid = document.getElementById("casesGrid");
+    const skinsGrid = document.getElementById("skinsGrid");
+    const spinnerStage = document.getElementById("spinnerStage");
+    const spinnerTrack = document.getElementById("spinnerTrack");
+    const spinnerStatus = document.getElementById("spinnerStatus");
+    const dropResult = document.getElementById("dropResult");
+
+    let isSpinning = false;
+
+    function openModal(tab = "cases") {
+      shopModal.classList.add("open");
+      switchTab(tab);
+    }
+
+    function closeModal() {
+      if (isSpinning) return;
+      shopModal.classList.remove("open");
+    }
+
+    function switchTab(tab) {
+      if (tab === "cases") {
+        casesSection.style.display = "block";
+        skinsSection.style.display = "none";
+        document.getElementById("modalTitle").textContent = "Кейсы Royal Basket";
+        renderCases();
+      } else {
+        casesSection.style.display = "none";
+        skinsSection.style.display = "block";
+        document.getElementById("modalTitle").textContent = "Коллекция мячей";
+        renderSkins();
+      }
+    }
+
+    function rollRarity(chances) {
+      const entries = Object.entries(chances).filter(([, pct]) => pct > 0);
+      const total = entries.reduce((acc, [, pct]) => acc + pct, 0);
+      let r = Math.random() * total;
+      for (const [key, pct] of entries) {
+        if (r < pct) return key;
+        r -= pct;
+      }
+      return entries[0][0];
     }
 
     function pickSkinByRarity(rarity) {
       const pool = SKINS.filter(s => s.rarity === rarity);
-      return pool[Math.floor(Math.random() * pool.length)];
+      const list = pool.length ? pool : SKINS;
+      return list[Math.floor(Math.random() * list.length)];
     }
 
     function createReelCard(skin) {
-      const card = document.createElement('div');
-      card.className = `reel-item rarity-${skin.rarity}`;
+      const el = document.createElement("div");
+      el.className = "reel-item";
+      const rar = RARITIES[skin.rarity];
+      el.style.borderColor = rar.color;
 
-      const orb = document.createElement('div');
-      orb.className = 'ball-preview';
-      orb.style.background = `radial-gradient(circle at 30% 30%, ${skin.main}, ${skin.second})`;
+      const mini = document.createElement("canvas");
+      mini.width = 44;
+      mini.height = 44;
+      const mctx = mini.getContext("2d");
+      drawBallModel(mctx, 22, 22, 17, 0.3, skin, 0);
 
-      const title = document.createElement('div');
-      title.className = 'reel-name';
+      const title = document.createElement("div");
+      title.className = "reel-name";
       title.textContent = skin.name;
 
-      card.appendChild(orb);
-      card.appendChild(title);
-      return card;
+      const rTag = document.createElement("div");
+      rTag.className = "reel-rarity";
+      rTag.style.color = rar.color;
+      rTag.textContent = rar.label;
+
+      el.appendChild(mini);
+      el.appendChild(title);
+      el.appendChild(rTag);
+      return el;
     }
 
-    function openCase(caseKey, price) {
-      if (isOpeningCase || state.coins < price) return;
-      const cfg = CASE_POOLS[caseKey];
-      if (!cfg) return;
+    function openCase(caseObj) {
+      if (isSpinning) return;
+      if (state.coins < caseObj.price) {
+        showToast(`Не хватает монет! Нужно ${caseObj.price} 🪙`);
+        return;
+      }
 
-      isOpeningCase = true;
-      state.coins -= price;
+      isSpinning = true;
+      state.coins -= caseObj.price;
       saveState();
       updateHud();
+      renderCases();
 
-      caseStageTitle.textContent = `Открываем: ${cfg.title}`;
-      dropResultEl.textContent = 'Рулетка крутится...';
+      const winningRarity = rollRarity(caseObj.chances);
+      const winningSkin = pickSkinByRarity(winningRarity);
 
-      const winRarity = pickRarity(cfg.weights);
-      const winSkin = pickSkinByRarity(winRarity);
+      spinnerStage.classList.add("active");
+      spinnerStatus.textContent = `Крутим: ${caseObj.name}${caseObj.limited ? " [LIMITED]" : ""}`;
+      dropResult.textContent = "";
+      spinnerTrack.innerHTML = "";
 
-      const totalCards = 36;
-      const winIndex = 29; // Выигрышная карточка ближе к концу ленты
-      const items = [];
+      const totalItems = 44;
+      const winIndex = 36;
+      const itemWidth = 114; // 104 + 10 margin
 
-      for (let i = 0; i < totalCards; i++) {
-        if (i === winIndex) {
-          items.push(winSkin);
+      for (let i = 0; i < totalItems; i++) {
+        const skin = i === winIndex ? winningSkin : pickSkinByRarity(rollRarity(caseObj.chances));
+        spinnerTrack.appendChild(createReelCard(skin));
+      }
+
+      const viewportWidth = spinnerTrack.parentElement.clientWidth || 320;
+      const targetOffset = -(winIndex * itemWidth + itemWidth / 2 - viewportWidth / 2);
+
+      spinnerTrack.style.transition = "none";
+      spinnerTrack.style.transform = "translateX(0px)";
+
+      let lastTickIndex = -1;
+      const duration = 3400;
+      const start = performance.now();
+
+      function animateReel(now) {
+        const elapsed = now - start;
+        const t = Math.min(1, elapsed / duration);
+        const eased = 1 - Math.pow(1 - t, 3.2);
+        const currentX = targetOffset * eased;
+        spinnerTrack.style.transform = `translateX(${currentX}px)`;
+
+        const centeredIdx = Math.floor((Math.abs(currentX) + viewportWidth / 2) / itemWidth);
+        if (centeredIdx !== lastTickIndex) {
+          lastTickIndex = centeredIdx;
+          sound.playTick();
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(animateReel);
         } else {
-          const r = pickRarity(cfg.weights);
-          items.push(pickSkinByRarity(r));
+          const alreadyOwned = state.ownedSkins.includes(winningSkin.id);
+          let refund = 0;
+          if (!alreadyOwned) {
+            state.ownedSkins.push(winningSkin.id);
+            state.equippedSkin = winningSkin.id;
+          } else {
+            refund = Math.max(40, Math.round(caseObj.price * 0.35));
+            state.coins += refund;
+          }
+          saveState();
+          updateHud();
+
+          const rarInfo = RARITIES[winningSkin.rarity];
+          dropResult.style.color = rarInfo.color;
+          dropResult.textContent = alreadyOwned
+            ? `Дубликат «${winningSkin.name}» (${rarInfo.label}) — компенсация +${refund} 🪙`
+            : `Выпал «${winningSkin.name}» [${rarInfo.label}] и сразу экипирован!`;
+
+          sound.playWin(winningSkin.rarity === "lighting" || winningSkin.rarity === "mystery" || winningSkin.rarity === "legendary");
+          isSpinning = false;
+          renderCases();
         }
       }
 
-      rouletteTrack.innerHTML = '';
-      items.forEach(sk => rouletteTrack.appendChild(createReelCard(sk)));
-
-      // Сбрасываем позицию без анимации
-      rouletteTrack.style.transition = 'none';
-      rouletteTrack.style.transform = 'translateX(0px)';
-
-      // Замеряем ширину карточки и центра вьюпорта
-      const cardWidth = 116; // 104px + 2 * 6px margin
-      const viewportCenter = rouletteViewport.clientWidth / 2;
-      const winCardCenter = winIndex * cardWidth + 58;
-      const jitter = (Math.random() - 0.5) * 34; // Небольшой разброс внутри карточки
-      const targetOffset = -(winCardCenter - viewportCenter + jitter);
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          rouletteTrack.style.transition = 'transform 3.4s cubic-bezier(0.11, 0.86, 0.18, 1)';
-          rouletteTrack.style.transform = `translateX(${targetOffset}px)`;
-        });
-      });
-
-      setTimeout(() => {
-        const alreadyOwned = state.owned.includes(winSkin.id);
-        if (!alreadyOwned) {
-          state.owned.push(winSkin.id);
-          state.equipped = winSkin.id;
-          saveState();
-          dropResultEl.innerHTML = `✨ Выпал мяч <strong style="color:${winSkin.main}">«${winSkin.name}»</strong> (${winSkin.rarityLabel}) — экипирован!`;
-          showToast(`Новый мяч: ${winSkin.name}!`);
-        } else {
-          const refund = caseKey === 'legendary' ? 900 : caseKey === 'epic' ? 180 : 40;
-          state.coins += refund;
-          saveState();
-          dropResultEl.innerHTML = `🔁 Повторка <strong>«${winSkin.name}»</strong> — компенсация <strong>+${refund} 🪙</strong>`;
-          showToast(`Повторка: +${refund} монет`);
-        }
-
-        isOpeningCase = false;
-        updateHud();
-      }, 3500);
+      requestAnimationFrame(animateReel);
     }
 
-    document.querySelectorAll('.buy-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        openCase(btn.dataset.case, Number(btn.dataset.price));
-      });
-    });
+    function renderCases() {
+      casesGrid.innerHTML = "";
+      for (const c of CASES) {
+        const card = document.createElement("div");
+        card.className = "case-card" + (c.limited ? " limited" : "");
 
-    // --- ИНВЕНТАРЬ МЯЧЕЙ ---
-    const invGrid = document.getElementById('invGrid');
+        const top = document.createElement("div");
+        if (c.limited) {
+          const badge = document.createElement("div");
+          badge.className = "limited-badge";
+          badge.textContent = "LIMITED";
+          top.appendChild(badge);
+        }
 
-    function renderInventory() {
-      invGrid.innerHTML = '';
-      SKINS.forEach(skin => {
-        const owned = state.owned.includes(skin.id);
-        const equipped = state.equipped === skin.id;
+        const title = document.createElement("div");
+        title.className = "case-name";
+        title.textContent = c.limited ? `${c.name} • LIMITED` : c.name;
 
-        const card = document.createElement('div');
-        card.className = `inv-card ${equipped ? 'equipped' : ''}`;
+        const price = document.createElement("div");
+        price.className = "case-price";
+        price.textContent = `🪙 ${c.price} монет`;
 
-        const orb = document.createElement('div');
-        orb.className = 'ball-preview';
-        orb.style.background = `radial-gradient(circle at 30% 30%, ${skin.main}, ${skin.second})`;
+        const list = document.createElement("ul");
+        list.className = "chances-list";
+        const order = ["common", "rare", "epic", "legendary", "mystery", "lighting"];
+        for (const key of order) {
+          const pct = c.chances[key] ?? 0;
+          if (pct === 0 && !c.limited && key === "lighting") continue;
+          const li = document.createElement("li");
+          const label = document.createElement("span");
+          label.textContent = RARITIES[key].label;
+          label.style.color = RARITIES[key].color;
+          const val = document.createElement("span");
+          val.className = "val";
+          val.textContent = `${pct}%`;
+          li.appendChild(label);
+          li.appendChild(val);
+          list.appendChild(li);
+        }
 
-        const name = document.createElement('div');
-        name.style.fontWeight = '800';
-        name.style.fontSize = '14px';
-        name.textContent = skin.name;
+        top.appendChild(title);
+        top.appendChild(price);
+        top.appendChild(list);
 
-        const tag = document.createElement('div');
-        tag.className = `rarity-tag tag-${skin.rarity}`;
-        tag.textContent = skin.rarityLabel;
+        const buyBtn = document.createElement("button");
+        buyBtn.className = "btn " + (c.limited ? "gold" : "primary");
+        buyBtn.textContent = `Открыть за ${c.price} 🪙`;
+        buyBtn.disabled = isSpinning || state.coins < c.price;
+        buyBtn.addEventListener("click", () => openCase(c));
 
-        const btn = document.createElement('button');
-        btn.className = `equip-btn ${equipped ? 'active' : ''}`;
+        card.appendChild(top);
+        card.appendChild(buyBtn);
+        casesGrid.appendChild(card);
+      }
+    }
+
+    function renderSkins() {
+      skinsGrid.innerHTML = "";
+      for (const s of SKINS) {
+        const owned = state.ownedSkins.includes(s.id);
+        const equipped = state.equippedSkin === s.id;
+        const rar = RARITIES[s.rarity];
+
+        const card = document.createElement("div");
+        card.className = "skin-card" + (equipped ? " equipped" : "") + (!owned ? " locked" : "");
+
+        const cnv = document.createElement("canvas");
+        cnv.width = 64;
+        cnv.height = 64;
+        const c2d = cnv.getContext("2d");
+        drawBallModel(c2d, 32, 32, 24, 0.25, s, 0);
+
+        const rarEl = document.createElement("div");
+        rarEl.className = "skin-rar";
+        rarEl.style.color = rar.color;
+        rarEl.textContent = rar.label;
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "skin-title";
+        nameEl.textContent = s.name;
+
+        const trailEl = document.createElement("div");
+        trailEl.className = "skin-trail";
+        trailEl.textContent = `След: ${s.trailName}`;
+
+        const actBtn = document.createElement("button");
+        actBtn.className = "btn " + (equipped ? "gold" : "primary");
+        actBtn.style.width = "100%";
         if (!owned) {
-          btn.disabled = true;
-          btn.textContent = 'Не открыт';
+          actBtn.textContent = "🔒 Из кейса";
+          actBtn.disabled = true;
         } else if (equipped) {
-          btn.textContent = 'Выбран';
+          actBtn.textContent = "✓ Выбран";
+          actBtn.disabled = true;
         } else {
-          btn.textContent = 'Выбрать';
-          btn.addEventListener('click', () => {
-            state.equipped = skin.id;
+          actBtn.textContent = "Надеть";
+          actBtn.addEventListener("click", () => {
+            state.equippedSkin = s.id;
             saveState();
-            renderInventory();
-            showToast(`Выбран мяч: ${skin.name}`);
+            renderSkins();
+            showToast(`Надет мяч «${s.name}»`);
           });
         }
 
-        card.appendChild(orb);
-        card.appendChild(name);
-        card.appendChild(tag);
-        card.appendChild(btn);
-        invGrid.appendChild(card);
-      });
+        card.appendChild(cnv);
+        card.appendChild(rarEl);
+        card.appendChild(nameEl);
+        card.appendChild(trailEl);
+        card.appendChild(actBtn);
+        skinsGrid.appendChild(card);
+      }
     }
 
-    // Инициализация пустой ленты на старте
-    (function initEmptyReel() {
-      rouletteTrack.innerHTML = '';
-      for (let i = 0; i < 8; i++) {
-        rouletteTrack.appendChild(createReelCard(SKINS[i % SKINS.length]));
-      }
-    })();
+    document.getElementById("openCasesBtn").addEventListener("click", () => openModal("cases"));
+    document.getElementById("openSkinsBtn").addEventListener("click", () => openModal("skins"));
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    document.getElementById("tabCases").addEventListener("click", () => switchTab("cases"));
+    document.getElementById("tabSkins").addEventListener("click", () => switchTab("skins"));
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      saveState();
+      updateHud();
+      if (state.soundOn) sound.playBounce(0.5);
+    });
+
+    shopModal.addEventListener("click", (e) => {
+      if (e.target === shopModal) closeModal();
+    });
 
     updateHud();
-    gameLoop();
   </script>
 </body>
 </html>
