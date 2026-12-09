@@ -31,9 +31,22 @@ jobs:
           mkdir -p android-farm-apk/app/src/main/java/com/royalcommunity/royalfarm
           mkdir -p android-farm-apk/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android-farm-apk/app/src/main/res/values
-          mkdir -p android-farm-apk/gradle/wrapper
 
           cat << 'EOF' > android-farm-apk/settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
           rootProject.name = "RoyalFarm"
           include(":app")
           EOF
