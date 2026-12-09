@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Royal Farm — Стратегия и Ферма</title>
+  <style>
+    :root {
+      --bg: #071312;
+      --panel: rgba(11, 24, 22, 0.84);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f1faf7;
+      --muted: #97b8ae;
+      --gold: #fbbf24;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    #farmCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill.coins { color: var(--gold); }
+    .pill.income { color: #4ade80; }
+    .pill.zoom { color: var(--blue); }
+
+    button.btn, a.btn {
+      pointer-events: auto;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button.btn:hover, a.btn:hover { background: rgba(20, 44, 40, 0.92); border-color: rgba(255,255,255,0.28); }
+    button.btn:active, a.btn:active { transform: scale(0.96); }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn.active-tool {
+      background: linear-gradient(135deg, #16a34a, #059669);
+      border-color: rgba(134, 239, 172, 0.65);
+      color: #fff;
+    }
+    button.btn.gold {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: rgba(254, 240, 138, 0.55);
+      color: #111827;
+    }
+
+    .dock {
+      pointer-events: auto;
+      align-self: center;
+      width: 100%;
+      max-width: 860px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dock-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .build-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .build-card {
+      flex: 0 0 auto;
+      min-width: 146px;
+      background: rgba(18, 38, 35, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .build-card:hover { border-color: rgba(255,255,255,0.3); }
+    .build-card.selected {
+      border-color: var(--gold);
+      background: rgba(42, 37, 14, 0.85);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.22);
+    }
+    .build-card .b-name { font-size: 12px; font-weight: 800; }
+    .build-card .b-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+    .build-card .b-cost { font-size: 12px; font-weight: 800; color: var(--gold); }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 30;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(9, 22, 20, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <canvas id="farmCanvas"></canvas>
+
+  <div class="hud">
+    <div class="top-row">
+      <div class="group">
+        <div class="pill coins">🪙 <span id="coinsVal">0</span></div>
+        <div class="pill income">🌾 +<span id="incomeVal">0</span>/сек</div>
+        <div class="pill zoom">🔍 <span id="zoomVal">100%</span></div>
+      </div>
+
+      <div class="group">
+        <button class="btn" id="zoomOutBtn" title="Уменьшить">➖</button>
+        <button class="btn" id="zoomInBtn" title="Увеличить">➕</button>
+        <button class="btn" id="resetCamBtn" title="Центр карты">🎯 Центр</button>
+        <button class="btn" id="soundBtn">🔊 Звук</button>
+        <a class="btn" href="index.html">🏠 Портал</a>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div class="dock-top">
+        <div class="group">
+          <button class="btn active-tool" id="modeBuildBtn">🏗️ Постройка</button>
+          <button class="btn" id="modeMoveBtn">✋ Перенос</button>
+          <button class="btn gold" id="modeUpgradeBtn">⬆️ Апгрейд</button>
+          <button class="btn" id="modeInspectBtn">🧭 Обзор</button>
+        </div>
+        <div class="mode-hint" id="modeHint">Выберите постройку и нажмите на свободную клетку карты</div>
+      </div>
+      <div class="build-list" id="buildList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // --- Building Catalog ---
+    const BUILDINGS = [
+      { id: "cottage",   name: "🏡 Домик фермера", w: 2, h: 2, cost: 120,  baseIncome: 6,  color: "#e11d48", roof: "#991b1b" },
+      { id: "barn",      name: "🏚️ Амбар",         w: 3, h: 2, cost: 280,  baseIncome: 15, color: "#b45309", roof: "#78350f" },
+      { id: "greenhouse",name: "🌿 Теплица",       w: 3, h: 3, cost: 520,  baseIncome: 30, color: "#0ea5e9", roof: "#0284c7" },
+      { id: "windmill",  name: "🌬️ Мельница",      w: 2, h: 3, cost: 900,  baseIncome: 55, color: "#d6d3d1", roof: "#a16207" },
+      { id: "manor",     name: "🏰 Усадьба",       w: 4, h: 3, cost: 1800, baseIncome: 120,color: "#7c3aed", roof: "#4c1d95" }
+    ];
+
+    const GRID_COLS = 22;
+    const GRID_ROWS = 16;
+    const TILE_SIZE = 64;
+    const WORLD_W = GRID_COLS * TILE_SIZE;
+    const WORLD_H = GRID_ROWS * TILE_SIZE;
+    const STORAGE_KEY = "royal_farm_state_v1";
+
+    const defaultState = {
+      coins: 500,
+      soundOn: true,
+      placed: [
+        { uid: "b_init_1", typeId: "cottage", gx: 5, gy: 5, level: 1, accum: 0 },
+        { uid: "b_init_2", typeId: "barn",    gx: 9, gy: 6, level: 1, accum: 0 }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const p = JSON.parse(raw);
+        return {
+          coins: typeof p.coins === "number" && Number.isFinite(p.coins) ? Math.max(0, Math.floor(p.coins)) : defaultState.coins,
+          soundOn: typeof p.soundOn === "boolean" ? p.soundOn : true,
+          placed: Array.isArray(p.placed)
+            ? p.placed.filter(item =>
+                BUILDINGS.some(b => b.id === item.typeId) &&
+                Number.isInteger(item.gx) && Number.isInteger(item.gy) &&
+                typeof item.level === "number" && item.level >= 1
+              )
+            : structuredClone(defaultState.placed)
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    // --- Sound Engine ---
+    class Sound {
+      constructor() { this.ctx = null; }
+      ensure() {
+        if (!state.soundOn) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        return this.ctx;
+      }
+      tone(freq, dur = 0.12, type = "triangle", vol = 0.12) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + dur);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.01);
+      }
+      place() { this.tone(360, 0.14, "triangle", 0.14); setTimeout(() => this.tone(540, 0.14, "triangle", 0.12), 70); }
+      upgrade() { this.tone(440, 0.12, "sine", 0.14); setTimeout(() => this.tone(660, 0.16, "sine", 0.14), 80); }
+      collect() { this.tone(780, 0.09, "sine", 0.09); }
+      error() { this.tone(180, 0.14, "sawtooth", 0.08); }
+    }
+    const sfx = new Sound();
+
+    // --- Toast & HUD ---
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    function getBuildingDef(typeId) {
+      return BUILDINGS.find(b => b.id === typeId) || BUILDINGS[0];
+    }
+
+    function getIncomePerSec(item) {
+      const def = getBuildingDef(item.typeId);
+      return Number((def.baseIncome * Math.pow(1.35, item.level - 1)).toFixed(1));
+    }
+
+    function getUpgradeCost(item) {
+      const def = getBuildingDef(item.typeId);
+      return Math.round(def.cost * 0.75 * Math.pow(1.55, item.level - 1));
+    }
+
+    function getTotalIncomePerSec() {
+      return Number(state.placed.reduce((sum, item) => sum + getIncomePerSec(item), 0).toFixed(1));
+    }
+
+    // --- Camera & Modes ---
+    const canvas = document.getElementById("farmCanvas");
+    const ctx = canvas.getContext("2d");
+    let width = 0, height = 0, dpr = 1;
+
+    const cam = {
+      x: WORLD_W * 0.5,
+      y: WORLD_H * 0.5,
+      zoom: 1,
+      minZoom: 0.45,
+      maxZoom: 2.0
+    };
+
+    let mode = "build"; // "build" | "move" | "upgrade" | "inspect"
+    let selectedBuildId = BUILDINGS[0].id;
+    let movingUid = null;
+    let hoverTile = null; // { gx, gy }
+
+    function clampCamera() {
+      cam.zoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom));
+      const pad = 120;
+      cam.x = Math.max(-pad, Math.min(WORLD_W + pad, cam.x));
+      cam.y = Math.max(-pad, Math.min(WORLD_H + pad, cam.y));
+    }
+
+    function centerCamera() {
+      cam.x = WORLD_W * 0.5;
+      cam.y = WORLD_H * 0.5;
+      cam.zoom = Math.min(1, Math.max(0.55, Math.min(width / (WORLD_W * 0.85), height / (WORLD_H * 0.85))));
+      clampCamera();
+      updateHud();
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      clampCamera();
+    }
+    window.addEventListener("resize", resize);
+    resize();
+    centerCamera();
+
+    function screenToWorld(sx, sy) {
+      return {
+        wx: (sx - width * 0.5) / cam.zoom + cam.x,
+        wy: (sy - height * 0.5) / cam.zoom + cam.y
+      };
+    }
+
+    function worldToTile(wx, wy) {
+      return {
+        gx: Math.floor(wx / TILE_SIZE),
+        gy: Math.floor(wy / TILE_SIZE)
+      };
+    }
+
+    // --- Placement & Collision Checks ---
+    function canPlaceAt(gx, gy, w, h, ignoreUid = null) {
+      if (gx < 0 || gy < 0 || gx + w > GRID_COLS || gy + h > GRID_ROWS) return false;
+      for (const item of state.placed) {
+        if (ignoreUid && item.uid === ignoreUid) continue;
+        const def = getBuildingDef(item.typeId);
+        const overlap =
+          gx < item.gx + def.w &&
+          gx + w > item.gx &&
+          gy < item.gy + def.h &&
+          gy + h > item.gy;
+        if (overlap) return false;
+      }
+      return true;
+    }
+
+    function findBuildingAtTile(gx, gy) {
+      for (let i = state.placed.length - 1; i >= 0; i--) {
+        const item = state.placed[i];
+        const def = getBuildingDef(item.typeId);
+        if (gx >= item.gx && gx < item.gx + def.w && gy >= item.gy && gy < item.gy + def.h) {
+          return item;
+        }
+      }
+      return null;
+    }
+
+    // --- Floating Popups ---
+    const popups = [];
+    function spawnPopup(wx, wy, text, color = "#fbbf24") {
+      popups.push({ wx, wy, text, color, life: 1 });
+    }
+
+    // --- Pointer & Wheel Controls (Pan, Pinch Zoom, Tap Actions) ---
+    const pointers = new Map();
+    let gesture = {
+      mode: "none", // "none" | "pan" | "pinch"
+      lastMidX: 0, lastMidY: 0,
+      lastPinchDist: 0,
+      downX: 0, downY: 0,
+      movedDist: 0
+    };
+
+    function getMidAndDist() {
+      const pts = Array.from(pointers.values());
+      if (pts.length < 2) return null;
+      const mx = (pts[0].x + pts[1].x) * 0.5;
+      const my = (pts[0].y + pts[1].y) * 0.5;
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      return { mx, my, dist };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      sfx.ensure();
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1) {
+        gesture.mode = "pan";
+        gesture.lastMidX = e.clientX;
+        gesture.lastMidY = e.clientY;
+        gesture.downX = e.clientX;
+        gesture.downY = e.clientY;
+        gesture.movedDist = 0;
+      } else if (pointers.size >= 2) {
+        const md = getMidAndDist();
+        if (md) {
+          gesture.mode = "pinch";
+          gesture.lastMidX = md.mx;
+          gesture.lastMidY = md.my;
+          gesture.lastPinchDist = md.dist;
+        }
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      const wPos = screenToWorld(e.clientX, e.clientY);
+      hoverTile = worldToTile(wPos.wx, wPos.wy);
+
+      if (!pointers.has(e.pointerId)) return;
+      const prev = pointers.get(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1 && gesture.mode === "pan") {
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        gesture.movedDist += Math.hypot(dx, dy);
+        if (gesture.movedDist > 6) {
+          cam.x -= dx / cam.zoom;
+          cam.y -= dy / cam.zoom;
+          clampCamera();
+        }
+      } else if (pointers.size >= 2) {
+        const md = getMidAndDist();
+        if (md && gesture.lastPinchDist > 10) {
+          const factor = md.dist / gesture.lastPinchDist;
+          cam.zoom *= factor;
+          cam.x -= (md.mx - gesture.lastMidX) / cam.zoom;
+          cam.y -= (md.my - gesture.lastMidY) / cam.zoom;
+          clampCamera();
+          gesture.lastMidX = md.mx;
+          gesture.lastMidY = md.my;
+          gesture.lastPinchDist = md.dist;
+          updateHud();
+        }
+      }
+    });
+
+    function handleTapOnMap(sx, sy) {
+      const wPos = screenToWorld(sx, sy);
+      const { gx, gy } = worldToTile(wPos.wx, wPos.wy);
+
+      if (mode === "build") {
+        const def = getBuildingDef(selectedBuildId);
+        if (!canPlaceAt(gx, gy, def.w, def.h)) {
+          sfx.error();
+          showToast("Здесь нельзя поставить постройку");
+          return;
+        }
+        if (state.coins < def.cost) {
+          sfx.error();
+          showToast(`Не хватает монет! Нужно ${def.cost}`);
+          return;
+        }
+        state.coins -= def.cost;
+        const newItem = {
+          uid: "b_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          typeId: def.id,
+          gx, gy,
+          level: 1,
+          accum: 0
+        };
+        state.placed.push(newItem);
+        saveState();
+        updateHud();
+        renderBuildList();
+        sfx.place();
+        spawnPopup(gx * TILE_SIZE + def.w * TILE_SIZE * 0.5, gy * TILE_SIZE, `-${def.cost} 🪙`, "#f87171");
+        showToast(`Построено: ${def.name}`);
+      } else if (mode === "move") {
+        if (!movingUid) {
+          const target = findBuildingAtTile(gx, gy);
+          if (!target) {
+            showToast("Нажмите на постройку, чтобы выбрать её для переноса");
+            return;
+          }
+          movingUid = target.uid;
+          showToast("Теперь нажмите на свободное место для переноса");
+        } else {
+          const item = state.placed.find(b => b.uid === movingUid);
+          if (!item) { movingUid = null; return; }
+          const def = getBuildingDef(item.typeId);
+          if (!canPlaceAt(gx, gy, def.w, def.h, item.uid)) {
+            sfx.error();
+            showToast("Место занято или за пределами поля");
+            return;
+          }
+          item.gx = gx;
+          item.gy = gy;
+          movingUid = null;
+          saveState();
+          sfx.place();
+          showToast("Постройка перемещена");
+        }
+      } else if (mode === "upgrade") {
+        const target = findBuildingAtTile(gx, gy);
+        if (!target) {
+          showToast("Нажмите на постройку для улучшения");
+          return;
+        }
+        const cost = getUpgradeCost(target);
+        if (state.coins < cost) {
+          sfx.error();
+          showToast(`Нужно ${cost} 🪙 для улучшения`);
+          return;
+        }
+        state.coins -= cost;
+        target.level += 1;
+        saveState();
+        updateHud();
+        sfx.upgrade();
+        const def = getBuildingDef(target.typeId);
+        spawnPopup(target.gx * TILE_SIZE + def.w * TILE_SIZE * 0.5, target.gy * TILE_SIZE, `Ур.${target.level}!`, "#4ade80");
+        showToast(`${def.name} улучшен до Ур.${target.level}`);
+      } else {
+        const target = findBuildingAtTile(gx, gy);
+        if (target) {
+          const def = getBuildingDef(target.typeId);
+          showToast(`${def.name} • Ур.${target.level} • +${getIncomePerSec(target)}/сек`);
+        }
+      }
+    }
+
+    function onPointerEnd(e) {
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch {}
+      }
+      const wasSingleTap = pointers.size === 1 && gesture.mode === "pan" && gesture.movedDist < 7;
+      const tapX = e.clientX;
+      const tapY = e.clientY;
+      pointers.delete(e.pointerId);
+
+      if (wasSingleTap) {
+        handleTapOnMap(tapX, tapY);
+      }
+
+      if (pointers.size === 0) {
+        gesture.mode = "none";
+      } else if (pointers.size === 1) {
+        const only = Array.from(pointers.values())[0];
+        gesture.mode = "pan";
+        gesture.lastMidX = only.x;
+        gesture.lastMidY = only.y;
+        gesture.movedDist = 0;
+      }
+    }
+
+    canvas.addEventListener("pointerup", onPointerEnd);
+    canvas.addEventListener("pointercancel", onPointerEnd);
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      cam.zoom *= factor;
+      clampCamera();
+      updateHud();
+    }, { passive: false });
+
+    // --- UI Controls ---
+    function setMode(newMode) {
+      mode = newMode;
+      movingUid = null;
+      document.getElementById("modeBuildBtn").classList.toggle("active-tool", mode === "build");
+      document.getElementById("modeMoveBtn").classList.toggle("active-tool", mode === "move");
+      document.getElementById("modeUpgradeBtn").classList.toggle("active-tool", mode === "upgrade");
+      document.getElementById("modeInspectBtn").classList.toggle("active-tool", mode === "inspect");
+
+      const hint = document.getElementById("modeHint");
+      if (mode === "build") hint.textContent = "Выберите постройку и нажмите на свободную клетку карты";
+      else if (mode === "move") hint.textContent = "Нажмите на постройку, затем на новое свободное место";
+      else if (mode === "upgrade") hint.textContent = "Нажмите на постройку, чтобы повысить её уровень и доход";
+      else hint.textContent = "Перетаскивайте карту и нажимайте на постройки для просмотра дохода";
+    }
+
+    function renderBuildList() {
+      const list = document.getElementById("buildList");
+      list.innerHTML = "";
+      for (const b of BUILDINGS) {
+        const card = document.createElement("div");
+        card.className = "build-card" + (selectedBuildId === b.id ? " selected" : "");
+        card.innerHTML = `
+          <div class="b-name">${b.name}</div>
+          <div class="b-meta"><span>${b.w}×${b.h} кл.</span><span>+${b.baseIncome}/с</span></div>
+          <div class="b-cost">🪙 ${b.cost}</div>
+        `;
+        card.addEventListener("click", () => {
+          selectedBuildId = b.id;
+          setMode("build");
+          renderBuildList();
+        });
+        list.appendChild(card);
+      }
+    }
+
+    function updateHud() {
+      document.getElementById("coinsVal").textContent = Math.floor(state.coins);
+      document.getElementById("incomeVal").textContent = getTotalIncomePerSec();
+      document.getElementById("zoomVal").textContent = Math.round(cam.zoom * 100) + "%";
+      document.getElementById("soundBtn").textContent = state.soundOn ? "🔊 Звук" : "🔇 Тихо";
+    }
+
+    document.getElementById("modeBuildBtn").addEventListener("click", () => setMode("build"));
+    document.getElementById("modeMoveBtn").addEventListener("click", () => setMode("move"));
+    document.getElementById("modeUpgradeBtn").addEventListener("click", () => setMode("upgrade"));
+    document.getElementById("modeInspectBtn").addEventListener("click", () => setMode("inspect"));
+    document.getElementById("zoomInBtn").addEventListener("click", () => { cam.zoom *= 1.18; clampCamera(); updateHud(); });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => { cam.zoom *= 0.84; clampCamera(); updateHud(); });
+    document.getElementById("resetCamBtn").addEventListener("click", centerCamera);
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      saveState();
+      updateHud();
+    });
+
+    // --- Simulation & Rendering ---
+    let saveAccumulator = 0;
+
+    function step(dt) {
+      let gainedThisFrame = 0;
+      for (const item of state.placed) {
+        const rate = getIncomePerSec(item);
+        item.accum += rate * dt;
+        if (item.accum >= 1) {
+          const whole = Math.floor(item.accum);
+          item.accum -= whole;
+          state.coins += whole;
+          gainedThisFrame += whole;
+        }
+      }
+
+      if (gainedThisFrame > 0) {
+        updateHud();
+        const totalRate = getTotalIncomePerSec();
+        if (Math.random() < Math.min(0.35, dt * 1.4) && state.placed.length > 0) {
+          const sample = state.placed[Math.floor(Math.random() * state.placed.length)];
+          const def = getBuildingDef(sample.typeId);
+          spawnPopup(
+            sample.gx * TILE_SIZE + def.w * TILE_SIZE * 0.5,
+            sample.gy * TILE_SIZE + 8,
+            `+${Math.max(1, Math.round(totalRate))} 🪙`,
+            "#fde047"
+          );
+        }
+      }
+
+      saveAccumulator += dt;
+      if (saveAccumulator >= 5) {
+        saveAccumulator = 0;
+        saveState();
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].wy -= 28 * dt;
+        popups[i].life -= dt * 0.9;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+    }
+
+    function drawBuilding(item, timeSec) {
+      const def = getBuildingDef(item.typeId);
+      const x = item.gx * TILE_SIZE;
+      const y = item.gy * TILE_SIZE;
+      const w = def.w * TILE_SIZE;
+      const h = def.h * TILE_SIZE;
+      const isMovingThis = mode === "move" && movingUid === item.uid;
+
+      ctx.save();
+      if (isMovingThis) {
+        ctx.globalAlpha = 0.72;
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      }
+
+      // Shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+      ctx.beginPath();
+      ctx.roundRect(x + 6, y + 10, w - 8, h - 8, 12);
+      ctx.fill();
+
+      // Base wall
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.65)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x + 5, y + 6, w - 10, h - 10, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      // Roof / special details
+      ctx.fillStyle = def.roof;
+      ctx.beginPath();
+      ctx.roundRect(x + 11, y + 12, w - 22, h * 0.48, 8);
+      ctx.fill();
+
+      if (def.id === "windmill") {
+        const cx = x + w * 0.5;
+        const cy = y + h * 0.42;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(timeSec * 1.3);
+        ctx.strokeStyle = "#fef3c7";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -24);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(254, 243, 199, 0.75)";
+          ctx.fillRect(0, -23, 8, 12);
+        }
+        ctx.restore();
+      }
+
+      // Level badge
+      ctx.fillStyle = "rgba(9, 18, 20, 0.85)";
+      ctx.beginPath();
+      ctx.roundRect(x + 8, y + h - 26, 44, 18, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "800 11px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`Ур.${item.level}`, x + 13, y + h - 17);
+
+      if (mode === "upgrade") {
+        const upCost = getUpgradeCost(item);
+        ctx.fillStyle = state.coins >= upCost ? "rgba(22, 163, 74, 0.92)" : "rgba(71, 85, 105, 0.9)";
+        ctx.beginPath();
+        ctx.roundRect(x + w - 62, y + h - 26, 54, 18, 6);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`⬆️${upCost}`, x + w - 35, y + h - 17);
+      }
+
+      ctx.restore();
+    }
+
+    function drawGhostPlacement() {
+      if (!hoverTile) return;
+      const { gx, gy } = hoverTile;
+
+      if (mode === "build") {
+        const def = getBuildingDef(selectedBuildId);
+        const ok = canPlaceAt(gx, gy, def.w, def.h);
+        ctx.save();
+        ctx.fillStyle = ok ? "rgba(34, 197, 94, 0.32)" : "rgba(239, 68, 68, 0.34)";
+        ctx.strokeStyle = ok ? "#4ade80" : "#f87171";
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(gx * TILE_SIZE, gy * TILE_SIZE, def.w * TILE_SIZE, def.h * TILE_SIZE);
+        ctx.strokeRect(gx * TILE_SIZE, gy * TILE_SIZE, def.w * TILE_SIZE, def.h * TILE_SIZE);
+        ctx.restore();
+      } else if (mode === "move" && movingUid) {
+        const item = state.placed.find(b => b.uid === movingUid);
+        if (!item) return;
+        const def = getBuildingDef(item.typeId);
+        const ok = canPlaceAt(gx, gy, def.w, def.h, item.uid);
+        ctx.save();
+        ctx.fillStyle = ok ? "rgba(56, 189, 248, 0.32)" : "rgba(239, 68, 68, 0.34)";
+        ctx.strokeStyle = ok ? "#38bdf8" : "#f87171";
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(gx * TILE_SIZE, gy * TILE_SIZE, def.w * TILE_SIZE, def.h * TILE_SIZE);
+        ctx.strokeRect(gx * TILE_SIZE, gy * TILE_SIZE, def.w * TILE_SIZE, def.h * TILE_SIZE);
+        ctx.restore();
+      }
+    }
+
+    function render(timeSec) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#081412";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.translate(width * 0.5, height * 0.5);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      // Meadow ground
+      const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+      grad.addColorStop(0, "#15803d");
+      grad.addColorStop(0.5, "#16a34a");
+      grad.addColorStop(1, "#14532d");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, WORLD_W, WORLD_H, 24);
+      ctx.fill();
+
+      // Grid lines
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 1;
+      for (let c = 0; c <= GRID_COLS; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * TILE_SIZE, 0);
+        ctx.lineTo(c * TILE_SIZE, WORLD_H);
+        ctx.stroke();
+      }
+      for (let r = 0; r <= GRID_ROWS; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * TILE_SIZE);
+        ctx.lineTo(WORLD_W, r * TILE_SIZE);
+        ctx.stroke();
+      }
+
+      // World border
+      ctx.strokeStyle = "rgba(254, 240, 138, 0.45)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+
+      for (const item of state.placed) {
+        drawBuilding(item, timeSec);
+      }
+      drawGhostPlacement();
+
+      // Popups
+      for (const p of popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.font = "900 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#091214";
+        ctx.fillText(p.text, p.wx + 1, p.wy + 1);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.wx, p.wy);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    let lastNow = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+      step(dt);
+      render(now / 1000);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    renderBuildList();
+    updateHud();
+  </script>
+</body>
+</html>
